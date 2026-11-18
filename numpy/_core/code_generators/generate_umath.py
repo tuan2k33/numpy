@@ -1119,6 +1119,18 @@ defdict = {
           TD(flts, out='?'),
           no_float_errors=True,
           ),
+'ieee_remainder':
+    Ufunc(2, 1, None,
+          docstrings.get('numpy._core.umath.ieee_remainder'),
+          None,
+          TD(flts),
+          ),
+'logb':
+    Ufunc(1, 1, None,
+          docstrings.get('numpy._core.umath.logb'),
+          None,
+          TD(flts),
+          ),
 'isnat':
     Ufunc(1, 1, None,
           docstrings.get('numpy._core.umath.isnat'),

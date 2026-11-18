@@ -245,7 +245,7 @@ mandatory_math_funcs = [
   'acos', 'atan', 'fmod', 'modf', 'frexp', 'ldexp',
   'expm1', 'log1p', 'acosh', 'asinh', 'atanh',
   'rint', 'trunc', 'exp2', 'copysign', 'nextafter', 'cbrt',
-  'log2', 'pow', 'hypot', 'atan2', 'fma',
+  'log2', 'pow', 'hypot', 'atan2', 'fma', 'remainder', 'logb',
 ]
 mandatory_complex_math_funcs = [
   'csin', 'csinh', 'ccos', 'ccosh', 'ctan', 'ctanh', 'creal', 'cimag', 'conj'

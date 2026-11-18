@@ -1982,6 +1982,44 @@ _half_@name@(npy_half a, npy_half b)
 /**end repeat**/
 
 /*
+ * IEEE 754 remainder and logB from libm. float16 goes through float, where
+ * both are exact.
+ */
+/**begin repeat
+ * #TYPE = HALF, FLOAT, DOUBLE, LONGDOUBLE#
+ * #type = npy_float, npy_float, npy_double, npy_longdouble#
+ * #c = f, f, , l#
+ * #ISHALF = 1, 0, 0, 0#
+ */
+NPY_NO_EXPORT void
+@TYPE@_ieee_remainder(char **args, npy_intp const *dimensions, npy_intp const *steps, void *NPY_UNUSED(func))
+{
+    BINARY_LOOP {
+#if @ISHALF@
+        const float x = npy_half_to_float(*(npy_half *)ip1);
+        const float y = npy_half_to_float(*(npy_half *)ip2);
+        *(npy_half *)op1 = npy_float_to_half(npy_ieee_remainderf(x, y));
+#else
+        *(@type@ *)op1 = npy_ieee_remainder@c@(*(@type@ *)ip1, *(@type@ *)ip2);
+#endif
+    }
+}
+
+NPY_NO_EXPORT void
+@TYPE@_logb(char **args, npy_intp const *dimensions, npy_intp const *steps, void *NPY_UNUSED(func))
+{
+    UNARY_LOOP {
+#if @ISHALF@
+        const float x = npy_half_to_float(*(npy_half *)ip1);
+        *(npy_half *)op1 = npy_float_to_half(npy_logbf(x));
+#else
+        *(@type@ *)op1 = npy_logb@c@(*(@type@ *)ip1);
+#endif
+    }
+}
+/**end repeat**/
+
+/*
  * IEEE 754 isNormal, isSubnormal and isSignaling. The class is read from the
  * bits, so a signaling NaN input does not raise the invalid flag.
  */

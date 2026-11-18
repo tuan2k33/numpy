@@ -18,6 +18,7 @@ Trigonometric functions
    arctan
    atan
    hypot
+   ieee_remainder
    arctan2
    atan2
    degrees
@@ -91,6 +92,7 @@ Exponents and logarithms
    log1p
    logaddexp
    logaddexp2
+   logb
 
 Other special functions
 -----------------------

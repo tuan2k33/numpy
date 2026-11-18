@@ -269,6 +269,7 @@ Math operations
     divide
     logaddexp
     logaddexp2
+    logb
     true_divide
     floor_divide
     negative
@@ -329,6 +330,7 @@ The ratio of degrees to radians is :math:`180^{\circ}/\pi.`
     arctan
     arctan2
     hypot
+    ieee_remainder
     sinh
     cosh
     tanh

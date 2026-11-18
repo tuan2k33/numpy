@@ -103,6 +103,7 @@ __all__ = [
     "greater_equal",
     "heaviside",
     "hypot",
+    "ieee_remainder",
     "invert",
     "isfinite",
     "isinf",
@@ -122,6 +123,7 @@ __all__ = [
     "log10",
     "logaddexp",
     "logaddexp2",
+    "logb",
     "logical_and",
     "logical_not",
     "logical_or",
@@ -21919,6 +21921,8 @@ copysign: Final[_ufunc_21_f[None]] = ...
 heaviside: Final[_ufunc_21_f[None]] = ...
 logaddexp: Final[_ufunc_21_f[float]] = ...
 logaddexp2: Final[_ufunc_21_f[float]] = ...
+logb: Final[_ufunc_11_f] = ...
+ieee_remainder: Final[_ufunc_21_f[None]] = ...
 nextafter: Final[_ufunc_21_f[None]] = ...
 
 # technically these also accept `object_` dtypes, but that requires the underlying python

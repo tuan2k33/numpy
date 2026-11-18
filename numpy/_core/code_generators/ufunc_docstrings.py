@@ -2028,6 +2028,88 @@ add_newdoc('numpy._core.umath', 'total_order_mag',
 
     """)
 
+add_newdoc('numpy._core.umath', 'ieee_remainder',
+    """
+    IEEE 754 remainder, element-wise.
+
+    Returns ``x1 - n * x2`` where ``n`` is the integer nearest to the exact
+    value of ``x1 / x2``, ties to even. The result is exact, lies in
+    ``[-abs(x2) / 2, abs(x2) / 2]`` and can be negative even when both inputs
+    are positive. This is the C ``remainder`` and Python's `math.remainder`,
+    unlike `remainder`, whose result has the sign of `x2`, and `fmod`, which
+    truncates the quotient.
+
+    ``ieee_remainder(x, 0)`` and ``ieee_remainder(inf, y)`` are NaN and raise
+    the invalid flag; ``ieee_remainder(x, inf)`` is ``x`` for finite ``x``.
+
+    Parameters
+    ----------
+    x1 : array_like
+        Dividend.
+    x2 : array_like
+        Divisor.
+        $BROADCASTABLE_2
+    $PARAMS
+
+    Returns
+    -------
+    y : ndarray or scalar
+        The IEEE remainder of ``x1 / x2``.
+        $OUT_SCALAR_2
+
+    See Also
+    --------
+    remainder, fmod, divmod
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> np.ieee_remainder([5, 7, -7, 6], [3, 3, 3, 4])
+    array([-1.,  1., -1., -2.])
+    >>> np.remainder([5, 7, -7, 6], [3, 3, 3, 4])
+    array([2, 1, 2, 2])
+
+    """)
+
+add_newdoc('numpy._core.umath', 'logb',
+    """
+    IEEE 754 logB: the binary exponent of `x` as a float, element-wise.
+
+    For finite nonzero `x` this is ``floor(log2(abs(x)))`` computed exactly,
+    also for subnormal numbers. ``logb(0)`` is ``-inf`` and raises the
+    divide-by-zero flag, ``logb(inf)`` is ``inf`` and ``logb(nan)`` is NaN.
+
+    Parameters
+    ----------
+    x : array_like
+        Input values.
+    $PARAMS
+
+    Returns
+    -------
+    y : ndarray or scalar
+        The exponent of `x`.
+        $OUT_SCALAR_1
+
+    See Also
+    --------
+    frexp, log2, ldexp
+
+    Notes
+    -----
+    `frexp` returns the exponent plus one, with a mantissa in ``[0.5, 1)``;
+    ``logb`` uses a significand in ``[1, 2)``.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> np.logb([1.0, 0.75, 8.0, -1000.0])
+    array([ 0., -1.,  3.,  9.])
+    >>> np.logb(5e-324)  # smallest subnormal float64
+    np.float64(-1074.0)
+
+    """)
+
 add_newdoc('numpy._core.umath', 'isnat',
     """
     Test element-wise for NaT (not a time) and return result as a boolean array.

@@ -203,6 +203,8 @@ NPY_INPLACE double npy_atan2(double x, double y);
 #define npy_modf modf
 #define npy_nextafter nextafter
 #define npy_fma fma
+#define npy_ieee_remainder remainder
+#define npy_logb logb
 
 double npy_spacing(double x);
 
@@ -278,6 +280,8 @@ NPY_INPLACE float npy_modff(float x, float* y);
 #define npy_copysignf copysignf
 #define npy_nextafterf nextafterf
 #define npy_fmaf fmaf
+#define npy_ieee_remainderf remainderf
+#define npy_logbf logbf
 
 float npy_spacingf(float x);
 
@@ -323,6 +327,8 @@ NPY_INPLACE npy_longdouble npy_modfl(npy_longdouble x, npy_longdouble* y);
 #define npy_copysignl copysignl
 #define npy_nextafterl nextafterl
 #define npy_fmal fmal
+#define npy_ieee_remainderl remainderl
+#define npy_logbl logbl
 
 npy_longdouble npy_spacingl(npy_longdouble x);
 
