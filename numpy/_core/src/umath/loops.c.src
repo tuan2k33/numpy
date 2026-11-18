@@ -1348,6 +1348,17 @@ NPY_NO_EXPORT void
 }
 
 NPY_NO_EXPORT void
+@TYPE@_fma(char **args, npy_intp const *dimensions, npy_intp const *steps, void *NPY_UNUSED(func))
+{
+    TERNARY_LOOP {
+        const @type@ in1 = *(@type@ *)ip1;
+        const @type@ in2 = *(@type@ *)ip2;
+        const @type@ in3 = *(@type@ *)ip3;
+        *((@type@ *)op1) = npy_fma@c@(in1, in2, in3);
+    }
+}
+
+NPY_NO_EXPORT void
 @TYPE@_floor_divide(char **args, npy_intp const *dimensions, npy_intp const *steps, void *NPY_UNUSED(func))
 {
     BINARY_LOOP {
@@ -1751,6 +1762,17 @@ HALF_nextafter(char **args, npy_intp const *dimensions, npy_intp const *steps, v
         const npy_half in1 = *(npy_half *)ip1;
         const npy_half in2 = *(npy_half *)ip2;
         *((npy_half *)op1)= npy_half_nextafter(in1, in2);
+    }
+}
+
+NPY_NO_EXPORT void
+HALF_fma(char **args, npy_intp const *dimensions, npy_intp const *steps, void *NPY_UNUSED(func))
+{
+    TERNARY_LOOP {
+        const double in1 = npy_half_to_double(*(npy_half *)ip1);
+        const double in2 = npy_half_to_double(*(npy_half *)ip2);
+        const double in3 = npy_half_to_double(*(npy_half *)ip3);
+        *((npy_half *)op1) = npy_double_to_half(npy_fma(in1, in2, in3));
     }
 }
 

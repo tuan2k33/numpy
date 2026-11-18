@@ -89,6 +89,7 @@ __all__ = [
     "float_power",
     "floor",
     "floor_divide",
+    "fma",
     "fmax",
     "fmin",
     "fmod",
@@ -21791,6 +21792,78 @@ not_equal: Final[_ufunc_21_cmp] = ...
 ldexp: Final[_ufunc_21_ldexp] = ...
 
 float_power: Final[_ufunc_21_float_power] = ...
+
+@type_check_only
+class _Kwargs31(TypedDict, total=False):
+    where: _ArrayLikeBool_co  # = True
+    casting: _CastingKind  # = "same_kind"
+    order: _OrderKACF  # = "K"
+    subok: bool  # = True
+    signature: str | tuple[Any, ...]
+
+@type_check_only
+class _ufunc_31_f(np.ufunc):  # type: ignore[misc]
+    @property
+    @override
+    def identity(self) -> None: ...
+    @property
+    @override
+    def nin(self) -> Literal[3]: ...
+    @property
+    @override
+    def nout(self) -> Literal[1]: ...
+    @property
+    @override
+    def nargs(self) -> Literal[4]: ...
+    @property
+    @override
+    def signature(self) -> None: ...
+
+    #
+    @override
+    @overload
+    def __call__(
+        self,
+        x1: _FloatLike_co,
+        x2: _FloatLike_co,
+        x3: _FloatLike_co,
+        /,
+        *,
+        out: None = None,
+        dtype: _DTypeLikeFloat | None = None,
+        **kwargs: Unpack[_Kwargs31],
+    ) -> np.floating: ...
+    @overload
+    def __call__(
+        self,
+        x1: _ArrayLikeFloat_co,
+        x2: _ArrayLikeFloat_co,
+        x3: _ArrayLikeFloat_co,
+        /,
+        out: npt.NDArray[np.floating] | tuple[npt.NDArray[np.floating]] | None = None,
+        *,
+        dtype: _DTypeLikeFloat | None = None,
+        **kwargs: Unpack[_Kwargs31],
+    ) -> npt.NDArray[np.floating]: ...
+
+    #
+    @final
+    @override
+    def outer(self, A: Never, B: Never, /) -> Never: ...  # pyrefly:ignore[bad-override]
+    @final
+    @override
+    def at(self, a: Never, indices: Never, b: Never, /) -> Never: ...  # pyrefly:ignore[bad-override]
+    @final
+    @override
+    def accumulate(self, array: Never, /) -> Never: ...  # pyrefly:ignore[bad-override]
+    @final
+    @override
+    def reduce(self, array: Never, /) -> Never: ...  # pyrefly:ignore[bad-override]
+    @final
+    @override
+    def reduceat(self, array: Never, /, indices: Never) -> Never: ...  # pyrefly:ignore[bad-override]
+
+fma: Final[_ufunc_31_f] = ...
 
 copysign: Final[_ufunc_21_f[None]] = ...
 heaviside: Final[_ufunc_21_f[None]] = ...

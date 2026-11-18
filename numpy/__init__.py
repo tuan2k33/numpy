@@ -246,6 +246,7 @@ else:
         floating,
         floor,
         floor_divide,
+        fma,
         fmax,
         fmin,
         fmod,

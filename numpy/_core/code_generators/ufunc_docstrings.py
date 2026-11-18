@@ -45,8 +45,8 @@ def add_newdoc(place, name, doc):
     skip = (
         # gufuncs do not use the OUT_SCALAR replacement strings
         'matmul', 'vecdot', 'matvec', 'vecmat',
-        # clip has 3 inputs, which is not handled by this
-        'clip',
+        # clip and fma have 3 inputs, which is not handled by this
+        'clip', 'fma',
     )
     if name[0] != '_' and name not in skip:
         if '\nx :' in doc:
@@ -3990,6 +3990,74 @@ add_newdoc('numpy._core.umath', 'nextafter',
     True
     >>> np.nextafter([1, 2], [2, 1]) == [eps + 1, 2 - eps]
     array([ True,  True])
+
+    """)
+
+add_newdoc('numpy._core.umath', 'fma',
+    """
+    Compute ``x1 * x2 + x3`` element-wise with a single rounding.
+
+    This is the IEEE 754 ``fusedMultiplyAdd`` operation: the product is not
+    rounded before the addition, so the result is the exactly rounded value of
+    the true ``x1 * x2 + x3``. ``x1 * x2 + x3`` evaluated with two NumPy
+    operations rounds twice and may differ in the last bit.
+
+    Parameters
+    ----------
+    x1, x2, x3 : array_like
+        The factors ``x1`` and ``x2`` and the addend ``x3``. If the shapes
+        differ, they must be broadcastable to a common shape (which becomes
+        the shape of the output).
+    $PARAMS
+
+    Returns
+    -------
+    out : ndarray or scalar
+        ``x1 * x2 + x3``, rounded once. This is a scalar if all of `x1`,
+        `x2` and `x3` are scalars.
+
+    See Also
+    --------
+    multiply, add, math.fma
+
+    Notes
+    -----
+    Only floating point types (``float16``, ``float32``, ``float64`` and
+    ``longdouble``) have a loop. Integer and boolean inputs are converted
+    before the computation following the usual ufunc rules, for example
+    ``int8`` to ``float16`` and ``int32`` to ``float64``; pass ``dtype=`` to
+    choose the precision. Complex numbers are not supported.
+
+    ``fma`` is a ternary ufunc, so ``reduce``, ``accumulate``, ``reduceat``,
+    ``outer`` and ``at`` are not available. ``out`` may be the same array as
+    `x3`, which allows accumulating products in place.
+
+    The computation uses the C99 ``fma`` functions of the platform math
+    library, which use the CPU instruction when it exists and an exactly
+    rounded software routine otherwise. The result does not depend on the CPU.
+
+    ``fma(x, y, -z)`` computes ``x * y - z`` with a single rounding.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> x = 1.0 + 2.0**-30
+    >>> p = x * x
+    >>> e = np.fma(x, x, -p)  # exact rounding error of the product
+    >>> e
+    np.float64(8.673617379884035e-19)
+    >>> np.fma(0.1, 10.0, -1.0), 0.1 * 10.0 - 1.0
+    (np.float64(5.551115123125783e-17), 0.0)
+
+    Evaluating a polynomial with Horner's rule:
+
+    >>> c = [1.0, 2.0, 3.0]
+    >>> t = np.linspace(0, 1, 5)
+    >>> acc = np.full_like(t, c[0])
+    >>> for ck in c[1:]:
+    ...     acc = np.fma(acc, t, ck)
+    >>> acc
+    array([3.    , 3.5625, 4.25  , 5.0625, 6.    ])
 
     """)
 

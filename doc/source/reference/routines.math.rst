@@ -109,6 +109,7 @@ Floating point routines
    ldexp
    nextafter
    spacing
+   fma
 
 Rational routines
 -----------------

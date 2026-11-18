@@ -86,7 +86,7 @@ def _override___module__():
         'left_shift', 'bitwise_or', 'right_shift', 'bitwise_xor', 'cbrt',
         'ceil', 'conjugate', 'copysign', 'cos', 'cosh', 'deg2rad', 'degrees',
         'divide', 'divmod', 'equal', 'exp', 'exp2', 'expm1', 'fabs',
-        'float_power', 'floor', 'floor_divide', 'fmax', 'fmin', 'fmod',
+        'float_power', 'floor', 'floor_divide', 'fma', 'fmax', 'fmin', 'fmod',
         'frexp', 'gcd', 'greater', 'greater_equal', 'heaviside', 'hypot',
         'isfinite', 'isinf', 'isnan', 'isnat', 'lcm', 'ldexp', 'less',
         'less_equal', 'log', 'log10', 'log1p', 'log2', 'logaddexp',

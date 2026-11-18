@@ -1130,6 +1130,12 @@ defdict = {
           None,
           TD(flts),
           ),
+'fma':
+    Ufunc(3, 1, None,
+          docstrings.get('numpy._core.umath.fma'),
+          None,
+          TD(flts),
+          ),
 'spacing':
     Ufunc(1, 1, None,
           docstrings.get('numpy._core.umath.spacing'),

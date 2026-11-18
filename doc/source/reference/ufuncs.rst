@@ -437,6 +437,7 @@ single operation.
     copysign
     nextafter
     spacing
+    fma
     modf
     ldexp
     frexp
