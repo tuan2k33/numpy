@@ -93,7 +93,8 @@ def _override___module__():
         'logaddexp2', 'logical_and', 'logical_not', 'logical_or',
         'logical_xor', 'matmul', 'matvec', 'maximum', 'minimum', 'remainder',
         'modf', 'multiply', 'negative', 'nextafter', 'not_equal', 'positive',
-        'power', 'rad2deg', 'radians', 'reciprocal', 'rint', 'sign', 'signbit',
+        'power', 'rad2deg', 'radians', 'reciprocal', 'rint', 'round_ties_away',
+        'round_ties_zero', 'sign', 'signbit',
         'sin', 'sinh', 'spacing', 'sqrt', 'square', 'subtract', 'tan', 'tanh',
         'trunc', 'vecdot', 'vecmat',
     ]:

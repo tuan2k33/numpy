@@ -265,6 +265,9 @@ extern "C" {
     F(maximum)       \
     F(minimum)       \
     F(rint)          \
+    F(trunc)         \
+    F(round_ties_away) \
+    F(round_ties_zero) \
     F(conjugate)     \
     F(matmul)        \
     F(clip)          \

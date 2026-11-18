@@ -28,6 +28,20 @@ PyArray_Mean(PyArrayObject* self, int axis, int rtype, PyArrayObject* out);
 NPY_NO_EXPORT PyObject *
 PyArray_Round(PyArrayObject *a, int decimals, PyArrayObject *out);
 
+/* IEEE 754 rounding to an integral value (or to `decimals` digits) */
+typedef enum {
+    NPY_ROUND_TIES_EVEN = 0,
+    NPY_ROUND_TIES_AWAY,
+    NPY_ROUND_TIES_ZERO,
+    NPY_ROUND_TOWARD_POSITIVE,
+    NPY_ROUND_TOWARD_NEGATIVE,
+    NPY_ROUND_TOWARD_ZERO,
+} NPY_ROUND_MODE;
+
+NPY_NO_EXPORT PyObject *
+PyArray_RoundMode(PyArrayObject *a, int decimals, NPY_ROUND_MODE mode,
+                  PyArrayObject *out);
+
 NPY_NO_EXPORT PyObject*
 PyArray_Trace(PyArrayObject* self, int offset, int axis1, int axis2,
                 int rtype, PyArrayObject* out);

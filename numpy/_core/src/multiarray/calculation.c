@@ -565,13 +565,40 @@ PyArray_CumProd(PyArrayObject *self, int axis, int rtype, PyArrayObject *out)
     return ret;
 }
 
+static PyObject *
+get_round_ufunc(multiarray_umath_state *state, NPY_ROUND_MODE mode)
+{
+    switch (mode) {
+        case NPY_ROUND_TIES_AWAY:
+            return state->n_ops.round_ties_away;
+        case NPY_ROUND_TIES_ZERO:
+            return state->n_ops.round_ties_zero;
+        case NPY_ROUND_TOWARD_POSITIVE:
+            return state->n_ops.ceil;
+        case NPY_ROUND_TOWARD_NEGATIVE:
+            return state->n_ops.floor;
+        case NPY_ROUND_TOWARD_ZERO:
+            return state->n_ops.trunc;
+        default:
+            return state->n_ops.rint;
+    }
+}
+
 /*NUMPY_API
  * Round
  */
 NPY_NO_EXPORT PyObject *
 PyArray_Round(PyArrayObject *a, int decimals, PyArrayObject *out)
 {
+    return PyArray_RoundMode(a, decimals, NPY_ROUND_TIES_EVEN, out);
+}
+
+NPY_NO_EXPORT PyObject *
+PyArray_RoundMode(PyArrayObject *a, int decimals, NPY_ROUND_MODE mode,
+                  PyArrayObject *out)
+{
     multiarray_umath_state *state = _npy_module_state;
+    PyObject *round_op = get_round_ufunc(state, mode);
     PyObject *f, *ret = NULL, *tmp, *op1, *op2;
     int ret_int=0;
     PyArray_Descr *my_descr;
@@ -604,8 +631,8 @@ PyArray_Round(PyArrayObject *a, int decimals, PyArrayObject *out)
             return NULL;
         }
         part = PyArray_EnsureAnyArray(part);
-        round_part = PyArray_Round((PyArrayObject *)part,
-                                   decimals, NULL);
+        round_part = PyArray_RoundMode((PyArrayObject *)part,
+                                       decimals, mode, NULL);
         Py_DECREF(part);
         if (round_part == NULL) {
             Py_DECREF(arr);
@@ -625,8 +652,8 @@ PyArray_Round(PyArrayObject *a, int decimals, PyArrayObject *out)
             return NULL;
         }
         part = PyArray_EnsureAnyArray(part);
-        round_part = PyArray_Round((PyArrayObject *)part,
-                                   decimals, NULL);
+        round_part = PyArray_RoundMode((PyArrayObject *)part,
+                                       decimals, mode, NULL);
         Py_DECREF(part);
         if (round_part == NULL) {
             Py_DECREF(arr);
@@ -693,10 +720,10 @@ PyArray_Round(PyArrayObject *a, int decimals, PyArrayObject *out)
         if (decimals == 0) {
             if (out) {
                 PyObject *args[2] = {(PyObject *)a, (PyObject *)out};
-                return PyObject_Vectorcall(state->n_ops.rint, args, 2, NULL);
+                return PyObject_Vectorcall(round_op, args, 2, NULL);
             }
             PyObject *arg = (PyObject *)a;
-            return PyObject_Vectorcall(state->n_ops.rint, &arg, 1, NULL);
+            return PyObject_Vectorcall(round_op, &arg, 1, NULL);
         }
         op1 = state->n_ops.multiply;
         op2 = state->n_ops.true_divide;
@@ -743,7 +770,7 @@ PyArray_Round(PyArrayObject *a, int decimals, PyArrayObject *out)
         goto finish;
     }
     PyObject *args2[2] = {ret, ret};
-    tmp = PyObject_Vectorcall(state->n_ops.rint, args2, 2, NULL);
+    tmp = PyObject_Vectorcall(round_op, args2, 2, NULL);
     if (tmp == NULL) {
         Py_DECREF(ret);
         ret = NULL;

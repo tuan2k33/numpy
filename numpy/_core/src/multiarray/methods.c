@@ -2750,21 +2750,62 @@ array_ravel(PyArrayObject *self,
 }
 
 
+static int
+round_mode_converter(PyObject *obj, void *out)
+{
+    static const struct {
+        const char *name;
+        NPY_ROUND_MODE mode;
+    } modes[] = {
+        {"ties_even", NPY_ROUND_TIES_EVEN}, {"half_even", NPY_ROUND_TIES_EVEN},
+        {"ties_away", NPY_ROUND_TIES_AWAY}, {"half_away", NPY_ROUND_TIES_AWAY},
+        {"ties_zero", NPY_ROUND_TIES_ZERO}, {"half_zero", NPY_ROUND_TIES_ZERO},
+        {"half_down", NPY_ROUND_TIES_ZERO},
+        {"toward_positive", NPY_ROUND_TOWARD_POSITIVE},
+        {"ceil", NPY_ROUND_TOWARD_POSITIVE},
+        {"toward_negative", NPY_ROUND_TOWARD_NEGATIVE},
+        {"floor", NPY_ROUND_TOWARD_NEGATIVE},
+        {"toward_zero", NPY_ROUND_TOWARD_ZERO},
+        {"trunc", NPY_ROUND_TOWARD_ZERO},
+    };
+    if (!PyUnicode_Check(obj)) {
+        PyErr_Format(PyExc_TypeError,
+                "mode must be a string, not '%s'", Py_TYPE(obj)->tp_name);
+        return NPY_FAIL;
+    }
+    const char *name = PyUnicode_AsUTF8(obj);
+    if (name == NULL) {
+        return NPY_FAIL;
+    }
+    for (size_t i = 0; i < sizeof(modes) / sizeof(modes[0]); i++) {
+        if (strcmp(name, modes[i].name) == 0) {
+            *(NPY_ROUND_MODE *)out = modes[i].mode;
+            return NPY_SUCCEED;
+        }
+    }
+    PyErr_Format(PyExc_ValueError,
+            "mode must be one of 'ties_even', 'ties_away', 'ties_zero', "
+            "'toward_positive', 'toward_negative' or 'toward_zero', got %R", obj);
+    return NPY_FAIL;
+}
+
 static PyObject *
 array_round(PyArrayObject *self,
         PyObject *const *args, Py_ssize_t len_args, PyObject *kwnames)
 {
     int decimals = 0;
+    NPY_ROUND_MODE mode = NPY_ROUND_TIES_EVEN;
     PyArrayObject *out = NULL;
     NPY_PREPARE_ARGPARSER;
 
     if (npy_parse_arguments("round", args, len_args, kwnames,
             {"|decimals", &PyArray_PythonPyIntFromInt, &decimals},
-            {"|out", &PyArray_OutputConverter, &out}) < 0) {
+            {"|out", &PyArray_OutputConverter, &out},
+            {"$mode", &round_mode_converter, &mode}) < 0) {
         return NULL;
     }
 
-    PyObject *ret = PyArray_Round(self, decimals, out);
+    PyObject *ret = PyArray_RoundMode(self, decimals, mode, out);
 
     /* this matches the unpacking behavior of ufuncs */
     if (out == NULL) {

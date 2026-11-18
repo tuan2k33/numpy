@@ -382,6 +382,8 @@ else:
         roll,
         rollaxis,
         round,
+        round_ties_away,
+        round_ties_zero,
         sctypeDict,
         searchsorted,
         set_printoptions,

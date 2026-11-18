@@ -117,6 +117,9 @@ _PyArray_SetNumericOps(PyObject *dict)
     SET(maximum);
     SET(minimum);
     SET(rint);
+    SET(trunc);
+    SET(round_ties_away);
+    SET(round_ties_zero);
     SET(conjugate);
     SET(matmul);
     SET(clip);

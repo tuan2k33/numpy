@@ -462,6 +462,8 @@ from numpy._core.umath import (
     right_shift,
     right_shift as bitwise_right_shift,
     rint,
+    round_ties_away,
+    round_ties_zero,
     sign,
     signbit,
     sin,
@@ -720,7 +722,7 @@ __all__ = [
     "less_equal", "log", "log10", "log1p", "log2", "logaddexp", "logaddexp2",
     "logical_and", "logical_not", "logical_or", "logical_xor", "matvec", "maximum", "minimum",
     "mod", "modf", "multiply", "negative", "nextafter", "not_equal", "pi", "positive",
-    "power", "rad2deg", "radians", "reciprocal", "remainder", "right_shift", "rint",
+    "power", "rad2deg", "radians", "reciprocal", "remainder", "right_shift", "rint", "round_ties_away", "round_ties_zero",
     "sign", "signbit", "sin", "sinh", "spacing", "sqrt", "square", "subtract", "tan",
     "tanh", "true_divide", "trunc", "ScalarType", "typecodes", "issubdtype",
     "datetime_data", "datetime_as_string", "busday_offset", "busday_count", "is_busday",
@@ -1011,6 +1013,10 @@ type _OrderACF = L["A", "C", "F"] | None
 type _OrderCF = L["C", "F"] | None
 
 type _ModeKind = L["raise", "wrap", "clip"]
+type _RoundMode = L[
+    "ties_even", "half_even", "ties_away", "half_away", "ties_zero", "half_zero", "half_down",
+    "toward_positive", "ceil", "toward_negative", "floor", "toward_zero", "trunc",
+]
 type _PartitionKind = L["introselect"]
 # in practice, only the first case-insensitive character is considered (so e.g.
 # "QuantumSort3000" will be interpreted as quicksort).
@@ -1994,11 +2000,15 @@ class _ArrayOrScalarCommon:
 
     # Keep in sync with `MaskedArray.round`
     @overload  # out=None (default)
-    def round(self, /, decimals: SupportsIndex = 0, out: None = None) -> Self: ...
+    def round(self, /, decimals: SupportsIndex = 0, out: None = None, *, mode: _RoundMode = "ties_even") -> Self: ...
     @overload  # out=ndarray
-    def round[ArrayT: ndarray](self, /, decimals: SupportsIndex, out: ArrayT) -> ArrayT: ...
+    def round[ArrayT: ndarray](
+        self, /, decimals: SupportsIndex, out: ArrayT, *, mode: _RoundMode = "ties_even"
+    ) -> ArrayT: ...
     @overload
-    def round[ArrayT: ndarray](self, /, decimals: SupportsIndex = 0, *, out: ArrayT) -> ArrayT: ...
+    def round[ArrayT: ndarray](
+        self, /, decimals: SupportsIndex = 0, *, out: ArrayT, mode: _RoundMode = "ties_even"
+    ) -> ArrayT: ...
 
     @overload  # out=None (default)
     def choose(self, /, choices: ArrayLike, out: None = None, mode: _ModeKind = "raise") -> NDArray[Any]: ...

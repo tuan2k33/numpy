@@ -4061,6 +4061,85 @@ add_newdoc('numpy._core.umath', 'fma',
 
     """)
 
+add_newdoc('numpy._core.umath', 'round_ties_away',
+    """
+    Round to the nearest integer, with halfway cases rounded away from zero,
+    element-wise.
+
+    This is the IEEE 754 ``roundToIntegralTiesToAway`` operation (required for
+    decimal formats and optional for binary formats).
+
+    Parameters
+    ----------
+    x : array_like
+        Input array.
+    $PARAMS
+
+    Returns
+    -------
+    out : ndarray or scalar
+        The rounded values, of the floating point type of `x`.
+        $OUT_SCALAR_1
+
+    See Also
+    --------
+    rint, trunc, ceil, floor, round_ties_away, round_ties_zero, round
+
+    Notes
+    -----
+    ``round_ties_away(2.5)`` is 3.0 and ``round_ties_away(-2.5)`` is -3.0.
+    The sign of a zero result follows the sign of `x`, infinities are returned
+    unchanged and a NaN input gives a NaN. Integer and boolean inputs are
+    converted to floating point following the usual ufunc rules.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> np.round_ties_away([-2.5, -2.1, -0.5, 0.5, 2.1, 2.5, 2.6])
+    array([-3., -2., -1.,  1.,  2.,  3.,  3.])
+
+    """)
+
+add_newdoc('numpy._core.umath', 'round_ties_zero',
+    """
+    Round to the nearest integer, with halfway cases rounded toward zero, element-wise.
+
+    This is the IEEE 754 ``roundTiesToZero`` rounding applied to an integral
+    result. It is not one of the ``roundToIntegral`` operations of the
+    standard (which uses ``roundTiesToZero`` only inside the ``augmented``
+    operations) and is provided as the counterpart of `round_ties_away`.
+
+    Parameters
+    ----------
+    x : array_like
+        Input array.
+    $PARAMS
+
+    Returns
+    -------
+    out : ndarray or scalar
+        The rounded values, of the floating point type of `x`.
+        $OUT_SCALAR_1
+
+    See Also
+    --------
+    rint, trunc, ceil, floor, round_ties_away, round_ties_zero, round
+
+    Notes
+    -----
+    ``round_ties_zero(2.5)`` is 2.0 and ``round_ties_zero(2.6)`` is 3.0, unlike `trunc`.
+    The sign of a zero result follows the sign of `x`, infinities are returned
+    unchanged and a NaN input gives a NaN. Integer and boolean inputs are
+    converted to floating point following the usual ufunc rules.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> np.round_ties_zero([-2.5, -2.1, -0.5, 0.5, 2.1, 2.5, 2.6])
+    array([-2., -2., -0.,  0.,  2.,  2.,  3.])
+
+    """)
+
 add_newdoc('numpy._core.umath', 'spacing',
     """
     Return the distance between x and the nearest adjacent number.

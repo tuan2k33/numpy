@@ -1136,6 +1136,18 @@ defdict = {
           None,
           TD(flts, dispatch=[('loops_fma', 'fd')]),
           ),
+'round_ties_away':
+    Ufunc(1, 1, None,
+          docstrings.get('numpy._core.umath.round_ties_away'),
+          None,
+          TD(flts),
+          ),
+'round_ties_zero':
+    Ufunc(1, 1, None,
+          docstrings.get('numpy._core.umath.round_ties_zero'),
+          None,
+          TD(flts),
+          ),
 'spacing':
     Ufunc(1, 1, None,
           docstrings.get('numpy._core.umath.spacing'),

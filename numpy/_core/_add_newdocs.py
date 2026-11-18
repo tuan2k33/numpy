@@ -4320,9 +4320,9 @@ _array_method_doc('resize', "*new_shape, refcheck=True",
     array([[0]])
     """)
 
-_array_method_doc('round', "decimals=0, out=None",
+_array_method_doc('round', "decimals=0, out=None, *, mode='ties_even'",
     """
-    a.round(decimals=0, out=None)
+    a.round(decimals=0, out=None, *, mode='ties_even')
 
     Return `a` with each element rounded to the given number of decimals.
 

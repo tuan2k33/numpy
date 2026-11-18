@@ -282,6 +282,8 @@ Math operations
     absolute
     fabs
     rint
+    round_ties_away
+    round_ties_zero
     sign
     heaviside
     conj

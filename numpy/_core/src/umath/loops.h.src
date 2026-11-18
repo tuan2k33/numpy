@@ -446,6 +446,13 @@ NPY_NO_EXPORT void
 #endif
 
 /**begin repeat1
+ * #kind = round_ties_away, round_ties_zero#
+ */
+NPY_NO_EXPORT void
+@TYPE@_@kind@(char **args, npy_intp const *dimensions, npy_intp const *steps, void *NPY_UNUSED(func));
+/**end repeat1**/
+
+/**begin repeat1
  * #kind = maximum, minimum#
  **/
 NPY_NO_EXPORT void

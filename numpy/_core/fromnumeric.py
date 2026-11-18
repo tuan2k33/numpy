@@ -3861,14 +3861,14 @@ def size(a, axis=None):
         return math.prod(_shape[ax] for ax in axis)
 
 
-def _round_dispatcher(a, decimals=None, out=None):
+def _round_dispatcher(a, decimals=None, out=None, *, mode=None):
     return (a, out)
 
 
 @array_function_dispatch(_round_dispatcher)
-def round(a, decimals=0, out=None):
+def round(a, decimals=0, out=None, *, mode='ties_even'):
     """
-    Evenly round to the given number of decimals.
+    Round to the given number of decimals, evenly by default.
 
     Parameters
     ----------
@@ -3883,6 +3883,26 @@ def round(a, decimals=0, out=None):
         the same shape as the expected output, but the type of the output
         values will be cast if necessary. See :ref:`ufuncs-output-type`
         for more details.
+    mode : str, optional
+        The IEEE 754 rounding to use (default: ``'ties_even'``):
+
+        =====================  ===========  =====================================
+        `mode`                 Aliases      Function for ``decimals=0``
+        =====================  ===========  =====================================
+        ``'ties_even'``        half_even    `rint` (halfway cases to even)
+        ``'ties_away'``        half_away    `round_ties_away`
+        ``'ties_zero'``        half_zero    `round_ties_zero`
+        ``'toward_positive'``  ceil         `ceil`
+        ``'toward_negative'``  floor        `floor`
+        ``'toward_zero'``      trunc        `trunc`
+        =====================  ===========  =====================================
+
+        For floating point input and ``decimals != 0`` the scaling by a
+        power of ten is rounded like any other floating point operation (see
+        Notes), so for the directed modes the result can be one unit of the
+        last decimal place away from the exactly rounded value.
+
+        .. versionadded:: 2.6.0
 
     Returns
     -------
@@ -3898,13 +3918,14 @@ def round(a, decimals=0, out=None):
     --------
     ndarray.round : equivalent method
     around : an alias for this function
-    ceil, fix, floor, rint, trunc
+    ceil, fix, floor, rint, trunc, round_ties_away, round_ties_zero
 
 
     Notes
     -----
     For values exactly halfway between rounded decimal values, NumPy
-    rounds to the nearest even value. Thus 1.5 and 2.5 round to 2.0,
+    rounds by default to the nearest even value (``mode='ties_even'``).
+    Thus 1.5 and 2.5 round to 2.0,
     -0.5 and 0.5 round to 0.0, etc.
 
     ``np.round`` uses a fast but sometimes inexact algorithm to round
@@ -3955,13 +3976,19 @@ def round(a, decimals=0, out=None):
     array([ 1,  2,  3, 11])
     >>> np.round([1,2,3,11], decimals=-1)
     array([ 0,  0,  0, 10])
+    >>> np.round([-2.5, -0.5, 0.5, 2.5, 2.6], mode='ties_away')
+    array([-3., -1.,  1.,  3.,  3.])
+    >>> np.round([-2.5, -0.5, 0.5, 2.5, 2.6], mode='toward_zero')
+    array([-2., -0.,  0.,  2.,  2.])
 
     """
+    if mode != 'ties_even':
+        return _wrapfunc(a, 'round', decimals=decimals, out=out, mode=mode)
     return _wrapfunc(a, 'round', decimals=decimals, out=out)
 
 
 @array_function_dispatch(_round_dispatcher)
-def around(a, decimals=0, out=None):
+def around(a, decimals=0, out=None, *, mode='ties_even'):
     """
     Round an array to the given number of decimals.
 
@@ -3974,6 +4001,8 @@ def around(a, decimals=0, out=None):
     ceil, fix, floor, rint, trunc
 
     """
+    if mode != 'ties_even':
+        return _wrapfunc(a, 'round', decimals=decimals, out=out, mode=mode)
     return _wrapfunc(a, 'round', decimals=decimals, out=out)
 
 

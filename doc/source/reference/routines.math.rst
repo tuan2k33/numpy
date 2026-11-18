@@ -49,6 +49,8 @@ Rounding
    round
    around
    rint
+   round_ties_away
+   round_ties_zero
    fix
    floor
    ceil

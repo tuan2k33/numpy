@@ -1257,6 +1257,32 @@ TIMEDELTA_mm_qm_divmod(char **args, npy_intp const *dimensions, npy_intp const *
  *****************************************************************************
  */
 
+/*
+ * Rounding to an integral value, exact for every finite input: `x - t` is
+ * exact, so no spurious inexact flag is raised and the sign of zero is kept.
+ * Non-finite values are returned as a quiet NaN or unchanged infinity.
+ */
+/**begin repeat
+ * #type = npy_float, npy_double, npy_longdouble#
+ * #c = f, , l#
+ */
+/**begin repeat1
+ * #kind = round_ties_away, round_ties_zero#
+ * #CMP = >=, >#
+ */
+static inline @type@
+_@kind@@c@(@type@ x)
+{
+    if (!npy_isfinite(x)) {
+        return x + x;
+    }
+    const @type@ t = npy_trunc@c@(x);
+    const @type@ d = (x >= 0) ? x - t : t - x;
+    return (d @CMP@ 0.5@c@) ? t + npy_copysign@c@(1, x) : t;
+}
+/**end repeat1**/
+/**end repeat**/
+
 /**begin repeat
  * Float types
  *  #type = npy_float, npy_double, npy_longdouble#
@@ -1359,6 +1385,18 @@ NPY_NO_EXPORT void
     }
 }
 #endif
+
+/**begin repeat1
+ * #kind = round_ties_away, round_ties_zero#
+ */
+NPY_NO_EXPORT void
+@TYPE@_@kind@(char **args, npy_intp const *dimensions, npy_intp const *steps, void *NPY_UNUSED(func))
+{
+    UNARY_LOOP {
+        *((@type@ *)op1) = _@kind@@c@(*(@type@ *)ip1);
+    }
+}
+/**end repeat1**/
 
 NPY_NO_EXPORT void
 @TYPE@_floor_divide(char **args, npy_intp const *dimensions, npy_intp const *steps, void *NPY_UNUSED(func))
@@ -1777,6 +1815,19 @@ HALF_fma(char **args, npy_intp const *dimensions, npy_intp const *steps, void *N
         *((npy_half *)op1) = npy_double_to_half(npy_fma(in1, in2, in3));
     }
 }
+
+/**begin repeat
+ * #kind = round_ties_away, round_ties_zero#
+ */
+NPY_NO_EXPORT void
+HALF_@kind@(char **args, npy_intp const *dimensions, npy_intp const *steps, void *NPY_UNUSED(func))
+{
+    UNARY_LOOP {
+        const float in1 = npy_half_to_float(*(npy_half *)ip1);
+        *((npy_half *)op1) = npy_float_to_half(_@kind@f(in1));
+    }
+}
+/**end repeat**/
 
 /**begin repeat
  * #kind = maximum, minimum#
