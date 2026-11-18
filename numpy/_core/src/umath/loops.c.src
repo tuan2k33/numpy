@@ -1258,6 +1258,59 @@ TIMEDELTA_mm_qm_divmod(char **args, npy_intp const *dimensions, npy_intp const *
  */
 
 /*
+ * IEEE 754-2019 augmented operations. Given `s`, the exact result rounded to
+ * nearest (ties to even), and `e`, the exact rounding error (s + e is the exact
+ * result), return `h`, the result rounded to nearest with ties toward zero, and
+ * `t = exact - h`. Ties to even and ties toward zero differ only when the exact
+ * result is the midpoint of two adjacent floats, in which case `s + 2e` is the
+ * other neighbour.
+ */
+/**begin repeat
+ * #type = npy_float, npy_double, npy_longdouble#
+ * #c = f, , l#
+ */
+static inline void
+_augmented_finish@c@(@type@ s, @type@ e, @type@ *h, @type@ *t)
+{
+    if (e != 0) {
+        const @type@ s2 = s + (e + e);
+        if (s2 - s == e + e && npy_fabs@c@(s2) < npy_fabs@c@(s)) {
+            *h = s2;
+            *t = -e;
+            return;
+        }
+    }
+    *h = s;
+    *t = e;
+}
+
+/* A NaN, an infinity or an overflow gives the ordinary result in both outputs */
+static inline void
+_augmented_add@c@(@type@ x, @type@ y, @type@ *h, @type@ *t)
+{
+    const @type@ s = x + y;
+    if (!npy_isfinite(s)) {
+        *h = *t = s;
+        return;
+    }
+    const @type@ bb = s - x;
+    const @type@ e = (x - (s - bb)) + (y - bb);
+    _augmented_finish@c@(s, e, h, t);
+}
+
+static inline void
+_augmented_multiply@c@(@type@ x, @type@ y, @type@ *h, @type@ *t)
+{
+    const @type@ p = x * y;
+    if (!npy_isfinite(p)) {
+        *h = *t = p;
+        return;
+    }
+    _augmented_finish@c@(p, npy_fma@c@(x, y, -p), h, t);
+}
+/**end repeat**/
+
+/*
  * Rounding to an integral value, exact for every finite input: `x - t` is
  * exact, so no spurious inexact flag is raised and the sign of zero is kept.
  * Non-finite values are returned as a quiet NaN or unchanged infinity.
@@ -1397,6 +1450,33 @@ NPY_NO_EXPORT void
     }
 }
 /**end repeat1**/
+
+NPY_NO_EXPORT void
+@TYPE@_augmented_add(char **args, npy_intp const *dimensions, npy_intp const *steps, void *NPY_UNUSED(func))
+{
+    BINARY_LOOP_TWO_OUT {
+        _augmented_add@c@(*(@type@ *)ip1, *(@type@ *)ip2,
+                          (@type@ *)op1, (@type@ *)op2);
+    }
+}
+
+NPY_NO_EXPORT void
+@TYPE@_augmented_subtract(char **args, npy_intp const *dimensions, npy_intp const *steps, void *NPY_UNUSED(func))
+{
+    BINARY_LOOP_TWO_OUT {
+        _augmented_add@c@(*(@type@ *)ip1, -*(@type@ *)ip2,
+                          (@type@ *)op1, (@type@ *)op2);
+    }
+}
+
+NPY_NO_EXPORT void
+@TYPE@_augmented_multiply(char **args, npy_intp const *dimensions, npy_intp const *steps, void *NPY_UNUSED(func))
+{
+    BINARY_LOOP_TWO_OUT {
+        _augmented_multiply@c@(*(@type@ *)ip1, *(@type@ *)ip2,
+                               (@type@ *)op1, (@type@ *)op2);
+    }
+}
 
 NPY_NO_EXPORT void
 @TYPE@_floor_divide(char **args, npy_intp const *dimensions, npy_intp const *steps, void *NPY_UNUSED(func))
@@ -1825,6 +1905,48 @@ HALF_@kind@(char **args, npy_intp const *dimensions, npy_intp const *steps, void
     UNARY_LOOP {
         const float in1 = npy_half_to_float(*(npy_half *)ip1);
         *((npy_half *)op1) = npy_float_to_half(_@kind@f(in1));
+    }
+}
+/**end repeat**/
+
+/*
+ * float16 augmented operations. The sum and the product of two float16 are
+ * exact in a double, so `v` is the exact result.
+ */
+static inline void
+_augmented_finish_half(double v, npy_half *h, npy_half *t)
+{
+    const npy_half r = npy_double_to_half(v);
+    const double dr = npy_half_to_double(r);
+    if (!npy_isfinite(dr)) {
+        *h = *t = r;
+        return;
+    }
+    const double e = v - dr;
+    if (e != 0) {
+        const npy_half r2 = npy_double_to_half(dr + (e + e));
+        const double d2 = npy_half_to_double(r2);
+        if (d2 - dr == e + e && npy_fabs(d2) < npy_fabs(dr)) {
+            *h = r2;
+            *t = npy_double_to_half(-e);
+            return;
+        }
+    }
+    *h = r;
+    *t = npy_double_to_half(e);
+}
+
+/**begin repeat
+ * #kind = augmented_add, augmented_subtract, augmented_multiply#
+ * #OP = +, -, *#
+ */
+NPY_NO_EXPORT void
+HALF_@kind@(char **args, npy_intp const *dimensions, npy_intp const *steps, void *NPY_UNUSED(func))
+{
+    BINARY_LOOP_TWO_OUT {
+        const double x = npy_half_to_double(*(npy_half *)ip1);
+        const double y = npy_half_to_double(*(npy_half *)ip2);
+        _augmented_finish_half(x @OP@ y, (npy_half *)op1, (npy_half *)op2);
     }
 }
 /**end repeat**/

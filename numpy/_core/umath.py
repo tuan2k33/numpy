@@ -45,6 +45,7 @@ from ._multiarray_umath import (
 __all__ = [
     'absolute', 'add',
     'arccos', 'arccosh', 'arcsin', 'arcsinh', 'arctan', 'arctan2', 'arctanh',
+    'augmented_add', 'augmented_multiply', 'augmented_subtract',
     'bitwise_and', 'bitwise_or', 'bitwise_xor', 'cbrt', 'ceil', 'conj',
     'conjugate', 'copysign', 'cos', 'cosh', 'bitwise_count', 'deg2rad',
     'degrees', 'divide', 'divmod', 'e', 'equal', 'euler_gamma', 'exp', 'exp2',

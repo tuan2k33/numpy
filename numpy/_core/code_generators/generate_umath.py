@@ -1136,6 +1136,24 @@ defdict = {
           None,
           TD(flts, dispatch=[('loops_fma', 'fd')]),
           ),
+'augmented_add':
+    Ufunc(2, 2, None,
+          docstrings.get('numpy._core.umath.augmented_add'),
+          None,
+          TD(flts),
+          ),
+'augmented_multiply':
+    Ufunc(2, 2, None,
+          docstrings.get('numpy._core.umath.augmented_multiply'),
+          None,
+          TD(flts),
+          ),
+'augmented_subtract':
+    Ufunc(2, 2, None,
+          docstrings.get('numpy._core.umath.augmented_subtract'),
+          None,
+          TD(flts),
+          ),
 'round_ties_away':
     Ufunc(1, 1, None,
           docstrings.get('numpy._core.umath.round_ties_away'),

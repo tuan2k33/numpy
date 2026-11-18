@@ -64,6 +64,9 @@ __all__ = [
     "arctan",
     "arctan2",
     "arctanh",
+    "augmented_add",
+    "augmented_multiply",
+    "augmented_subtract",
     "bitwise_and",
     "bitwise_count",
     "bitwise_or",
@@ -3306,6 +3309,35 @@ log1p: Final[_ufunc_11_fco] = ...
 log2: Final[_ufunc_11_fco] = ...
 rint: Final[_ufunc_11_fco] = ...
 round_ties_away: Final[_ufunc_11_f] = ...
+@type_check_only
+class _ufunc_22_augmented(_ufunc_22):  # type: ignore[misc]
+    @override
+    @overload
+    def __call__(
+        self,
+        x1: _FloatLike_co,
+        x2: _FloatLike_co,
+        /,
+        out: tuple[None, None] | None = None,
+        *,
+        dtype: _DTypeLikeFloat | None = None,
+        **kwargs: Unpack[_Kwargs22],
+    ) -> tuple[np.floating, np.floating]: ...
+    @overload
+    def __call__(
+        self,
+        x1: _ArrayLikeFloat_co,
+        x2: _ArrayLikeFloat_co,
+        /,
+        out: tuple[npt.NDArray[np.floating] | None, npt.NDArray[np.floating] | None] | None = None,
+        *,
+        dtype: _DTypeLikeFloat | None = None,
+        **kwargs: Unpack[_Kwargs22],
+    ) -> tuple[npt.NDArray[np.floating], npt.NDArray[np.floating]]: ...
+
+augmented_add: Final[_ufunc_22_augmented] = ...
+augmented_subtract: Final[_ufunc_22_augmented] = ...
+augmented_multiply: Final[_ufunc_22_augmented] = ...
 round_ties_zero: Final[_ufunc_11_f] = ...
 sin: Final[_ufunc_11_fco] = ...
 sinh: Final[_ufunc_11_fco] = ...

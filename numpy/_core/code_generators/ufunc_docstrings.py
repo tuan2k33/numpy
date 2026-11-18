@@ -47,6 +47,8 @@ def add_newdoc(place, name, doc):
         'matmul', 'vecdot', 'matvec', 'vecmat',
         # clip and fma have 3 inputs, which is not handled by this
         'clip', 'fma',
+        # the augmented operations return two arrays
+        'augmented_add', 'augmented_subtract', 'augmented_multiply',
     )
     if name[0] != '_' and name not in skip:
         if '\nx :' in doc:
@@ -4058,6 +4060,146 @@ add_newdoc('numpy._core.umath', 'fma',
     ...     acc = np.fma(acc, t, ck)
     >>> acc
     array([3.    , 3.5625, 4.25  , 5.0625, 6.    ])
+
+    """)
+
+add_newdoc('numpy._core.umath', 'augmented_add',
+    """
+    IEEE 754-2019 ``augmentedAddition``: add `x1` and `x2`, element-wise.
+
+    Returns the pair ``(h, t)`` where ``h`` is the exact result rounded to
+    nearest with ties toward zero and ``t`` is the exact rounding error, so that
+    ``h + t`` is exactly ``x1 + x2``. ``h`` differs from the result of
+    the ordinary operation only when the exact result lies exactly halfway
+    between two floating point numbers and rounding to even picks the larger
+    magnitude.
+
+    Parameters
+    ----------
+    x1, x2 : array_like
+        The operands. If ``x1.shape != x2.shape``, they must be broadcastable
+        to a common shape (which becomes the shape of the outputs).
+    $PARAMS
+
+    Returns
+    -------
+    h : ndarray or scalar
+        The rounded result.
+    t : ndarray or scalar
+        The rounding error ````x1 + x2`` - h``.
+        These are scalars if both `x1` and `x2` are scalars.
+
+    Notes
+    -----
+    Only floating point types have a loop; integer and boolean inputs are
+    converted following the usual ufunc rules. The error ``t`` is exact when
+    the result does not underflow. If the result is a NaN, an infinity or
+    overflows, both outputs are the result of the ordinary operation.
+    The exact behaviour of the standard for these special cases and for
+    underflow has not been verified.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> x = 1.0 + 2.0**-52          # an odd last bit
+    >>> y = 2.0**-53                # the exact sum is halfway
+    >>> h, t = np.augmented_add(x, y)
+    >>> float(h) == x, float(t) == y
+    (True, True)
+    >>> x + y                       # rounds to even, away from zero here
+    1.0000000000000004
+
+    """)
+
+add_newdoc('numpy._core.umath', 'augmented_subtract',
+    """
+    IEEE 754-2019 ``augmentedSubtraction``: subtract `x2` from `x1`, element-wise.
+
+    Returns the pair ``(h, t)`` where ``h`` is the exact result rounded to
+    nearest with ties toward zero and ``t`` is the exact rounding error, so that
+    ``h + t`` is exactly ``x1 - x2``. ``h`` differs from the result of
+    the ordinary operation only when the exact result lies exactly halfway
+    between two floating point numbers and rounding to even picks the larger
+    magnitude.
+
+    Parameters
+    ----------
+    x1, x2 : array_like
+        The operands. If ``x1.shape != x2.shape``, they must be broadcastable
+        to a common shape (which becomes the shape of the outputs).
+    $PARAMS
+
+    Returns
+    -------
+    h : ndarray or scalar
+        The rounded result.
+    t : ndarray or scalar
+        The rounding error ````x1 - x2`` - h``.
+        These are scalars if both `x1` and `x2` are scalars.
+
+    Notes
+    -----
+    Only floating point types have a loop; integer and boolean inputs are
+    converted following the usual ufunc rules. The error ``t`` is exact when
+    the result does not underflow. If the result is a NaN, an infinity or
+    overflows, both outputs are the result of the ordinary operation.
+    The exact behaviour of the standard for these special cases and for
+    underflow has not been verified.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> x = 1.0 + 2.0**-52          # an odd last bit
+    >>> y = 2.0**-53                # the exact sum is halfway
+    >>> h, t = np.augmented_subtract(x, -y)
+    >>> float(h) == x, float(t) == y
+    (True, True)
+    >>> x + y                       # rounds to even, away from zero here
+    1.0000000000000004
+
+    """)
+
+add_newdoc('numpy._core.umath', 'augmented_multiply',
+    """
+    IEEE 754-2019 ``augmentedMultiplication``: multiply `x1` by `x2`, element-wise.
+
+    Returns the pair ``(h, t)`` where ``h`` is the exact result rounded to
+    nearest with ties toward zero and ``t`` is the exact rounding error, so that
+    ``h + t`` is exactly ``x1 * x2``. ``h`` differs from the result of
+    the ordinary operation only when the exact result lies exactly halfway
+    between two floating point numbers and rounding to even picks the larger
+    magnitude.
+
+    Parameters
+    ----------
+    x1, x2 : array_like
+        The operands. If ``x1.shape != x2.shape``, they must be broadcastable
+        to a common shape (which becomes the shape of the outputs).
+    $PARAMS
+
+    Returns
+    -------
+    h : ndarray or scalar
+        The rounded result.
+    t : ndarray or scalar
+        The rounding error ````x1 * x2`` - h``.
+        These are scalars if both `x1` and `x2` are scalars.
+
+    Notes
+    -----
+    Only floating point types have a loop; integer and boolean inputs are
+    converted following the usual ufunc rules. The error ``t`` is exact when
+    the result does not underflow. If the result is a NaN, an infinity or
+    overflows, both outputs are the result of the ordinary operation.
+    The exact behaviour of the standard for these special cases and for
+    underflow has not been verified.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> h, t = np.augmented_multiply(1 + 2.0**-27, 1 + 2.0**-27)
+    >>> float(h), float(t)
+    (1.0000000149011612, 5.551115123125783e-17)
 
     """)
 

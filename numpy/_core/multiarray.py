@@ -82,7 +82,8 @@ def _override___module__():
     namespace_names = globals()
     for ufunc_name in [
         'absolute', 'arccos', 'arccosh', 'add', 'arcsin', 'arcsinh', 'arctan',
-        'arctan2', 'arctanh', 'bitwise_and', 'bitwise_count', 'invert',
+        'arctan2', 'arctanh', 'augmented_add', 'augmented_multiply',
+        'augmented_subtract', 'bitwise_and', 'bitwise_count', 'invert',
         'left_shift', 'bitwise_or', 'right_shift', 'bitwise_xor', 'cbrt',
         'ceil', 'conjugate', 'copysign', 'cos', 'cosh', 'deg2rad', 'degrees',
         'divide', 'divmod', 'equal', 'exp', 'exp2', 'expm1', 'fabs',
