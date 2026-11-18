@@ -22,7 +22,6 @@ class _ErrDict(TypedDict):
     over: _ErrKind
     under: _ErrKind
     invalid: _ErrKind
-    inexact: _ErrKind
 
 ###
 
@@ -63,8 +62,6 @@ def seterr(
     over: _ErrKind | None = None,
     under: _ErrKind | None = None,
     invalid: _ErrKind | None = None,
-    *,
-    inexact: _ErrKind | None = None,
 ) -> _ErrDict: ...
 def geterr() -> _ErrDict: ...
 def setbufsize(size: int) -> int: ...

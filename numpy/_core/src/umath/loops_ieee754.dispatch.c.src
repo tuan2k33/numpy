@@ -10,13 +10,9 @@
 #include "fast_loop_macros.h"
 #include "numpy/npy_math.h"
 
-/*
- * Vector loops of the IEEE 754 ufuncs for contiguous float32 and float64
- * arrays. A block that needs the exact scalar treatment (NaN, overflow,
- * underflow, ...) is recomputed by the scalar loop, so results and
- * floating-point flags match it. Raw NaNs never reach an ordered compare:
- * the SSE and NEON ordered compares raise invalid.
- */
+/* Contiguous f32/f64 loops; special blocks go to the scalar loop, so values
+   and flags match it. No raw NaN reaches an ordered compare (SSE and NEON
+   ones raise invalid). */
 #if NPY_SIMD && (defined(NPY_HAVE_FMA3) || defined(NPY_HAVE_ASIMD))
     #define IEEE_FUSED 1
 #else

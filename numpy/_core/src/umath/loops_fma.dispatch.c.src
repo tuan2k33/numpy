@@ -9,14 +9,8 @@
 // Provides the various *_LOOP macros
 #include "fast_loop_macros.h"
 
-/*
- * np.fma rounds once. npyv_muladd is a fused instruction only on targets that
- * have one (on x86 without FMA3 it is a multiply followed by an add, which
- * rounds twice), so the vector path is only compiled for those targets.
- * Every other case, and the strided and unaligned remainder, calls the
- * exactly rounded fma() of the math library, which uses the CPU instruction
- * when it exists and a software routine otherwise.
- */
+/* npyv_muladd is fused only with FMA3/ASIMD; elsewhere, and for strided or
+   tail elements, libm fma() keeps the single rounding */
 #if NPY_SIMD && (defined(NPY_HAVE_FMA3) || defined(NPY_HAVE_ASIMD))
     #define NPY_FMA_FUSED_SIMD 1
 #else

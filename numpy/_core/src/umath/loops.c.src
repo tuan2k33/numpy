@@ -1259,12 +1259,8 @@ TIMEDELTA_mm_qm_divmod(char **args, npy_intp const *dimensions, npy_intp const *
  *****************************************************************************
  */
 
-/*
- * IEEE 754-2019 augmented operations: `h` is the exact result rounded to
- * nearest with ties toward zero and `t` is `exact - h` rounded the same way.
- * A zero `t` takes the sign of `h`; a NaN, an infinite input, an overflow or
- * an exactly zero result gives the ordinary result in both outputs.
- */
+/* IEEE 754-2019 augmented ops: h is the exact result rounded to nearest,
+   ties toward zero, and t = exact - h rounded the same way */
 /**begin repeat
  * #type = npy_float, npy_double, npy_longdouble#
  * #c = f, , l#
@@ -1281,11 +1277,7 @@ _two_sum@c@(@type@ a, @type@ b, @type@ *s, @type@ *e)
     *e = (a - (*s - bb)) + (b - bb);
 }
 
-/*
- * Given `s`, the exact result rounded to nearest even, and the exact error
- * `e`, switch to the other neighbour when the exact result is a midpoint and
- * that neighbour is smaller in magnitude.
- */
+/* s rounded to even with exact error e: at a midpoint take the smaller one */
 static inline void
 _augmented_finish@c@(@type@ s, @type@ e, @type@ *h, @type@ *t)
 {
@@ -1300,11 +1292,8 @@ _augmented_finish@c@(@type@ s, @type@ e, @type@ *h, @type@ *t)
     *t = (e == 0) ? npy_copysign@c@(0, s) : e;
 }
 
-/*
- * Round `(hi + lo) * 2**E` (hi the nearest-even rounding of hi + lo, both
- * exact and far from underflow) to the format, ties toward zero, also on the
- * subnormal grid. The scaled residual is returned in `rhi`, `rlo`.
- */
+/* round (hi + lo) * 2**E ties toward zero, subnormals included; the scaled
+   residual goes to rhi, rlo */
 static inline @type@
 _round_tz_scaled@c@(@type@ hi, @type@ lo, int E, @type@ *rhi, @type@ *rlo)
 {
@@ -1419,11 +1408,7 @@ _augmented_multiply@c@(@type@ x, @type@ y, @type@ *h, @type@ *t)
 }
 /**end repeat**/
 
-/*
- * Rounding to an integral value, exact for every finite input: `x - t` is
- * exact, so no spurious inexact flag is raised and the sign of zero is kept.
- * Non-finite values are returned as a quiet NaN or unchanged infinity.
- */
+/* x - trunc(x) is exact: no inexact flag, and the sign of zero is kept */
 /**begin repeat
  * #type = npy_float, npy_double, npy_longdouble#
  * #c = f, , l#
@@ -2019,10 +2004,7 @@ HALF_@kind@(char **args, npy_intp const *dimensions, npy_intp const *steps, void
 }
 /**end repeat**/
 
-/*
- * float16 augmented operations. The sum and the product of two float16 are
- * exact in a double, so `v` is the exact result.
- */
+/* float16 sums and products are exact in double */
 /* round a double to float16, nearest with ties toward zero */
 static inline npy_half
 _half_round_tz(double v)
@@ -2075,10 +2057,7 @@ HALF_@kind@(char **args, npy_intp const *dimensions, npy_intp const *steps, void
 }
 /**end repeat**/
 
-/*
- * Half min/max with -0 < +0: equal halves differ only by the sign of a zero,
- * so the bitwise and (max) or or (min) picks the right one.
- */
+/* equal halves differ only in the sign of zero: and (max), or (min) */
 /**begin repeat
  * #name = max, min, maxp, minp#
  * #CMP = npy_half_ge, npy_half_le, npy_half_ge, npy_half_le#
@@ -2104,10 +2083,7 @@ _half_@name@(npy_half a, npy_half b)
 }
 /**end repeat**/
 
-/*
- * IEEE 754 compareSignaling*: like the ordinary comparisons, but any NaN
- * operand, quiet or signaling, raises the invalid flag.
- */
+/* IEEE 754 compareSignaling*: any NaN operand raises invalid */
 /**begin repeat
  * #TYPE = HALF, FLOAT, DOUBLE, LONGDOUBLE#
  * #SFX = , _scalar, _scalar, #
@@ -2141,11 +2117,8 @@ NPY_NO_EXPORT void
 /**end repeat1**/
 /**end repeat**/
 
-/*
- * IEEE 754 getPayload, setPayload and setPayloadSignaling. The payload is the
- * significand of a NaN without its quiet bit, as an integer-valued float;
- * getPayload of a non-NaN is -1 and an invalid payload gives +0.
- */
+/* IEEE 754 getPayload/setPayload*: the significand without the quiet bit;
+   -1 for a non-NaN, +0 for an invalid payload */
 /**begin repeat
  * #TYPE = HALF, FLOAT, DOUBLE#
  * #SFX = , _scalar, _scalar#
@@ -2215,10 +2188,7 @@ NPY_NO_EXPORT void
 #undef _PL_EXP
 /**end repeat**/
 
-/*
- * IEEE 754 remainder and logB from libm. float16 goes through float, where
- * both are exact.
- */
+/* IEEE 754 remainder and logB from libm; float16 is exact through float */
 /**begin repeat
  * #TYPE = HALF, FLOAT, DOUBLE, LONGDOUBLE#
  * #SFX = , _scalar, _scalar, #
@@ -2254,10 +2224,7 @@ NPY_NO_EXPORT void
 }
 /**end repeat**/
 
-/*
- * IEEE 754 isNormal, isSubnormal and isSignaling. The class is read from the
- * bits, so a signaling NaN input does not raise the invalid flag.
- */
+/* IEEE 754 class predicates, from the bits: no flag for a signaling NaN */
 enum { _FPC_ZERO, _FPC_SUBNORMAL, _FPC_NORMAL, _FPC_INF, _FPC_QNAN, _FPC_SNAN };
 
 #define _FPC(e, emax, nonzero, quiet) \
@@ -2332,11 +2299,8 @@ NPY_NO_EXPORT void
 /**end repeat1**/
 /**end repeat**/
 
-/*
- * IEEE 754 totalOrder and totalOrderMag. The bits map to an unsigned key whose
- * order is the total order: negative values have all bits flipped, positive
- * values get the sign bit set.
- */
+/* IEEE 754 totalOrder: flip all bits of negatives, set the sign bit of
+   positives, then compare as unsigned */
 #define _TOTAL_ORDER_BITS(T, U, SIGN) \
     static inline int \
     _total_order_##T(const char *a, const char *b, int mag) \
@@ -2436,11 +2400,8 @@ NPY_NO_EXPORT void
 /**end repeat1**/
 /**end repeat**/
 
-/*
- * IEEE 754-2019 maximumMagnitude and minimumMagnitude: the operand with the
- * larger (smaller) magnitude, else maximum (minimum) with -0 < +0. The
- * *_number forms return the number when exactly one operand is a NaN.
- */
+/* IEEE 754-2019 maximumMagnitude/minimumMagnitude; equal magnitudes as
+   maximum/minimum, *_number skips a single NaN */
 /**begin repeat
  * #TYPE = HALF, FLOAT, DOUBLE, LONGDOUBLE#
  * #SFX = , _scalar, _scalar, #

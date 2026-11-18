@@ -19,20 +19,20 @@ def raises_inexact(func, *args):
 
 
 def test_errstate_api():
-    assert np.geterr()["inexact"] == "ignore"
+    # seterr and geterr are unchanged; inexact is only set through errstate
+    assert "inexact" not in np.geterr()
     with np.errstate(all="raise"):
-        assert np.geterr()["inexact"] == "ignore"
         np.divide(np.ones(3), 3.0)  # all= does not cover inexact
     with np.errstate(inexact="warn"):
-        assert np.geterr()["inexact"] == "warn"
+        assert "inexact" not in np.geterr()
         with pytest.warns(RuntimeWarning, match="inexact"):
             np.divide(np.ones(3), 3.0)
-    old = np.seterr(inexact="raise")
-    try:
-        assert np.geterr()["inexact"] == "raise"
-    finally:
+        old = np.seterr(divide="ignore")
         np.seterr(**old)
-    assert np.geterr()["inexact"] == "ignore"
+        with pytest.warns(RuntimeWarning, match="inexact"):
+            np.divide(np.ones(3), 3.0)
+    with pytest.raises(TypeError):
+        np.seterr(inexact="raise")
 
 
 def test_call_mode_flag():

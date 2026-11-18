@@ -31,10 +31,7 @@ npy_extobj_clear(npy_extobj *extobj)
 #define UFUNC_SHIFT_INEXACT 12
 #define UFUNC_MASK_INEXACT (0x07 << UFUNC_SHIFT_INEXACT)
 
-/*
- * Clear the floating-point flags before a loop. The inexact flag is set by
- * nearly every operation, so it is cleared only when its errstate asks.
- */
+/* nearly every operation sets inexact: clear it only when errstate asks */
 static inline void
 npy_clear_ufunc_fperr(int errmask, char *param)
 {

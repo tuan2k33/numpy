@@ -17,8 +17,7 @@ __all__ = [
 
 
 @set_module('numpy')
-def seterr(all=None, divide=None, over=None, under=None, invalid=None, *,
-           inexact=None):
+def seterr(all=None, divide=None, over=None, under=None, invalid=None):
     """
     Set how floating-point errors are handled.
 
@@ -38,8 +37,7 @@ def seterr(all=None, divide=None, over=None, under=None, invalid=None, *,
         - print: Print a warning directly to ``stdout``.
         - log: Record error in a Log object specified by `seterrcall`.
 
-        The default is not to change the current behavior. `all` does not
-        set `inexact`.
+        The default is not to change the current behavior.
     divide : {'ignore', 'warn', 'raise', 'call', 'print', 'log'}, optional
         Treatment for division by zero.
     over : {'ignore', 'warn', 'raise', 'call', 'print', 'log'}, optional
@@ -48,11 +46,6 @@ def seterr(all=None, divide=None, over=None, under=None, invalid=None, *,
         Treatment for floating-point underflow.
     invalid : {'ignore', 'warn', 'raise', 'call', 'print', 'log'}, optional
         Treatment for invalid floating-point operation.
-    inexact : {'ignore', 'warn', 'raise', 'call', 'print', 'log'}, optional
-        Treatment for inexact results, ``'ignore'`` by default. Almost every
-        floating-point operation is inexact, so this is meant for checking a
-        few exact operations such as `round_exact`.
-
     Returns
     -------
     old_settings : dict
@@ -74,8 +67,6 @@ def seterr(all=None, divide=None, over=None, under=None, invalid=None, *,
       was lost.
     - Invalid operation: result is not an expressible number, typically
       indicates that a NaN was produced.
-    - Inexact: the result was rounded. Only ufunc array operations report
-      it; scalar arithmetic on NumPy scalars does not.
 
     **Concurrency note:** see  :ref:`fp_error_handling`
 
@@ -88,8 +79,7 @@ def seterr(all=None, divide=None, over=None, under=None, invalid=None, *,
     >>> np.int16(32000) * np.int16(3)
     np.int16(30464)
     >>> np.seterr(over='raise')
-    {'divide': 'ignore', 'over': 'ignore', 'under': 'ignore', 'invalid': 'ignore',
-     'inexact': 'ignore'}
+    {'divide': 'ignore', 'over': 'ignore', 'under': 'ignore', 'invalid': 'ignore'}
     >>> old_settings = np.seterr(all='warn', over='raise')
     >>> np.int16(32000) * np.int16(3)
     Traceback (most recent call last):
@@ -98,13 +88,11 @@ def seterr(all=None, divide=None, over=None, under=None, invalid=None, *,
 
     >>> old_settings = np.seterr(all='print')
     >>> np.geterr()
-    {'divide': 'print', 'over': 'print', 'under': 'print', 'invalid': 'print',
-     'inexact': 'ignore'}
+    {'divide': 'print', 'over': 'print', 'under': 'print', 'invalid': 'print'}
     >>> np.int16(32000) * np.int16(3)
     np.int16(30464)
     >>> np.seterr(**orig_settings)  # restore original
-    {'divide': 'print', 'over': 'print', 'under': 'print', 'invalid': 'print',
-     'inexact': 'ignore'}
+    {'divide': 'print', 'over': 'print', 'under': 'print', 'invalid': 'print'}
 
     """
 
@@ -112,10 +100,10 @@ def seterr(all=None, divide=None, over=None, under=None, invalid=None, *,
     # The errstate doesn't include call and bufsize, so pop them:
     old.pop("call", None)
     old.pop("bufsize", None)
+    old.pop("inexact", None)  # only set through errstate
 
     extobj = _make_extobj(
-            all=all, divide=divide, over=over, under=under, invalid=invalid,
-            inexact=inexact)
+            all=all, divide=divide, over=over, under=under, invalid=invalid)
     _extobj_contextvar.set(extobj)
     return old
 
@@ -128,8 +116,7 @@ def geterr():
     Returns
     -------
     res : dict
-        A dictionary with keys "divide", "over", "under", "invalid" and
-        "inexact",
+        A dictionary with keys "divide", "over", "under", and "invalid",
         whose values are from the strings "ignore", "print", "log", "warn",
         "raise", and "call". The keys represent possible floating-point
         exceptions, and the values define how these exceptions are handled.
@@ -149,16 +136,14 @@ def geterr():
     --------
     >>> import numpy as np
     >>> np.geterr()
-    {'divide': 'warn', 'over': 'warn', 'under': 'ignore', 'invalid': 'warn',
-     'inexact': 'ignore'}
+    {'divide': 'warn', 'over': 'warn', 'under': 'ignore', 'invalid': 'warn'}
     >>> np.arange(3.) / np.arange(3.)  # doctest: +SKIP
     array([nan,  1.,  1.])
     RuntimeWarning: invalid value encountered in divide
 
     >>> oldsettings = np.seterr(all='warn', invalid='raise')
     >>> np.geterr()
-    {'divide': 'warn', 'over': 'warn', 'under': 'warn', 'invalid': 'raise',
-     'inexact': 'ignore'}
+    {'divide': 'warn', 'over': 'warn', 'under': 'warn', 'invalid': 'raise'}
     >>> np.arange(3.) / np.arange(3.)
     Traceback (most recent call last):
       ...
@@ -311,8 +296,7 @@ def seterrcall(func):
     >>> np.seterrcall(orig_handler)
     <function err_handler at 0x...>
     >>> np.seterr(**orig_err)
-    {'divide': 'call', 'over': 'call', 'under': 'call', 'invalid': 'call',
-     'inexact': 'ignore'}
+    {'divide': 'call', 'over': 'call', 'under': 'call', 'invalid': 'call'}
 
     Log error message:
 
@@ -332,8 +316,7 @@ def seterrcall(func):
     >>> np.seterrcall(orig_handler)
     <numpy.Log object at 0x...>
     >>> np.seterr(**orig_err)
-    {'divide': 'log', 'over': 'log', 'under': 'log', 'invalid': 'log',
-     'inexact': 'ignore'}
+    {'divide': 'log', 'over': 'log', 'under': 'log', 'invalid': 'log'}
 
     """
     old = _get_extobj_dict()["call"]
@@ -424,6 +407,8 @@ class errstate:
     Parameters
     ----------
     kwargs : {divide, over, under, invalid, inexact}
+        ``inexact`` (``'ignore'`` by default) is not set by ``all`` and only
+        exists here: nearly every floating-point operation is inexact.
         Keyword arguments. The valid keywords are the possible floating-point
         exceptions. Each keyword should have a string value that defines the
         treatment for the particular error. Possible values are
@@ -462,8 +447,7 @@ class errstate:
     Outside the context the error handling behavior has not changed:
 
     >>> np.geterr()
-    {'divide': 'ignore', 'over': 'ignore', 'under': 'ignore', 'invalid': 'ignore',
-     'inexact': 'ignore'}
+    {'divide': 'ignore', 'over': 'ignore', 'under': 'ignore', 'invalid': 'ignore'}
     >>> olderr = np.seterr(**olderr)  # restore original state
 
     """

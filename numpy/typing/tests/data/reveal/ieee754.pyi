@@ -35,6 +35,3 @@ assert_type(np.total_order_mag(f8, f8), np.bool)
 assert_type(np.ieee_remainder(AR_f8, 2.0), npt.NDArray[np.float64])
 assert_type(np.logb(AR_f4), npt.NDArray[np.float32])
 assert_type(np.logb(f8), np.float64)
-
-assert_type(np.geterr()["inexact"], str)
-assert_type(np.seterr(inexact="raise"), np._core._ufunc_config._ErrDict)
