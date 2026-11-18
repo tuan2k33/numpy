@@ -226,3 +226,10 @@ Không còn hàm nào trong ma trận. `longdouble` (để sau): code có cho m�
 - `geterr()` có thêm khoá `'inexact'`: là thay đổi thấy được (doctest, code so sánh dict); đã sửa doctest và `TestSeterr::test_default`.
 - Chỉ phép ufunc trên mảng báo inexact; số học trên scalar numpy (`scalarmath.c.src`) chưa.
 - `np.rint` (và `np.round(mode='ties_even')`) là roundToIntegralExact, bật inexact như C `rint`. SIMD ARM (`frintn`) không bật cờ: chưa đảm bảo trên ARM. `round_ties_*` của `longdouble` còn bật inexact (để sau cùng longdouble).
+
+### SIMD (2026-11-19)
+- `loops_ieee754.dispatch.c.src` (baseline, `X86_V3`, `ASIMD`), universal intrinsics, mảng contiguous float32/float64; strided, đuôi, float16, longdouble dùng loop scalar (`*_scalar`).
+- Khối cần xử lý chính xác (NaN, tràn, underflow, điểm giữa) chuyển sang scalar; không so sánh có thứ tự trên NaN thô (SSE/NEON bật invalid). `augmented_multiply`, `ieee_remainder` chỉ vector khi có FMA (X86_V3, ASIMD); baseline SSE dùng scalar.
+- `test_ieee754_simd.py` so vector với scalar từng bit và từng cờ, cả đường AVX2 và SSE; có kiểm vùng nhớ chồng (accumulate).
+- Tốc độ (ns/phần tử, f32/f64, trước → sau): round_ties 9,2→0,19 / 9,4→0,35; augmented_add 13→0,53 / 13→1,05; augmented_multiply 4,5→0,50 / 4,7→0,99; magnitude 1,0→0,19 / 1,15→0,35; total_order 1,05→0,10 / 1,4→0,22; isnormal 0,75→0,08 / 0,9→0,14; signaling 0,87→0,17 / 0,86→0,34; ieee_remainder 5,7→0,48 / 5,6→0,92; logb 1,8→0,19 / 1,8→0,40; get_payload 0,52→0,09 / 0,71→0,20.
+- Chưa chạy thử trên ARM (NEON) và AVX512.
