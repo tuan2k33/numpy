@@ -277,3 +277,17 @@ class TestInterface:
         s = x[::2]
         assert_array_equal(np.round_ties_zero(s), [reference(float(v), "ties_zero")
                                                    for v in s])
+
+
+def test_masked_round_mode():
+    x = np.ma.array([0.5, 1.5, -2.5, 2.7], mask=[0, 0, 1, 0])
+    r = np.ma.round(x, mode="ties_away")
+    assert isinstance(r, np.ma.MaskedArray)
+    assert_array_equal(r.mask, [False, False, True, False])
+    assert_array_equal(r.compressed(), [1.0, 2.0, 3.0])
+    assert_array_equal(x.round(mode="toward_negative").compressed(), [0.0, 1.0, 2.0])
+    assert_array_equal(np.round(x, mode="toward_zero").compressed(), [0.0, 1.0, 2.0])
+    out = np.ma.empty(4)
+    np.ma.round(x, out=out, mode="toward_positive")
+    assert_array_equal(out.mask, x.mask)
+    assert_array_equal(out.compressed(), [1.0, 2.0, 3.0])

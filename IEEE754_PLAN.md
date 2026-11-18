@@ -187,6 +187,9 @@ Toàn bộ nằm trên một branch `ieee754` (gộp từ `feat/fma`, `feat/roun
 | `maximum_magnitude`, `minimum_magnitude` và hai biến thể `_number` | xong, 72 test mới (`test_minmax_magnitude.py`), loop scalar (chưa SIMD) |
 | `isnormal`, `issubnormal`, `issignaling` | xong, 12 test mới (`test_fpclass_ieee.py`); đọc bit nên sNaN không đặt cờ |
 | `total_order`, `total_order_mag` | xong, 9 test mới (`test_total_order.py`); khoá bit không dấu |
+| `ieee_remainder`, `logb` | xong, 13 test mới (`test_ieee_remainder_logb.py`); gọi `remainder`/`logb` của libm (thêm vào `mandatory_math_funcs`) |
+| `augmented_*` theo đúng 754-2019 mục 9.5 | xong: đuôi bằng 0 mang dấu của `h`, điểm giữa trên `max` giữ `max` không bật overflow, tích underflow tính chính xác qua định trị; đối chiếu mô hình `Fraction` và ca test của `fp-ieee` (61 test) |
+| `np.ma.round(mode=)`, stub chính xác cho `fma`/`augmented_*`, reveal test mypy | xong |
 
 Toàn bộ suite đỗ 50612, 0 lỗi.
 
@@ -196,13 +199,13 @@ Toàn bộ suite đỗ 50612, 0 lỗi.
 - fma công khai là `np.fma`, và `augmented_multiply` dùng fma để lấy sai số của tích; `np.round` thì không.
 - Nếu sau này muốn: thêm tuỳ chọn riêng (không đổi mặc định) dùng `np.fma` để làm tròn đúng theo giá trị nhị phân chính xác của `x * p`.
 
-### `augmented_*` (đã cài)
-- Trả về `(h, t)`: `h` là kết quả chính xác làm tròn về số gần nhất, hoà thì về phía số 0 (`roundTiesToZero`); `t = x op y - h` chính xác. Chỉ khác phép thường khi kết quả chính xác nằm đúng giữa hai số liền kề và ties-even chọn số có độ lớn lớn hơn.
-- Cài bằng TwoSum (cộng) hoặc `fma` (nhân) lấy sai số `e` của kết quả làm tròn về chẵn, rồi nếu `s + 2e` là số liền kề (đúng điểm giữa) và có độ lớn nhỏ hơn thì chọn nó. `float16` tính chính xác trong `double`.
-- **Chưa kiểm với văn bản chuẩn:** (1) kết quả NaN, vô cực hoặc tràn: hiện cả hai đầu ra là kết quả phép thường; (2) kết quả underflow: `t` có thể không biểu diễn chính xác (nhất là tích `float16`), hiện làm tròn gần nhất; (3) dấu của `t` khi cả hai bằng 0; (4) tràn với ties-to-zero ở sát `max` (`x = max`, `y = ulp/2`) hiện cho `inf` chứ chưa chắc chuẩn đòi `max`.
+### `augmented_*` (đã cài, đã đối chiếu)
+- `h` là kết quả chính xác làm tròn gần nhất, hoà về phía 0; `t` là `exact - h` làm tròn cùng cách (chỉ khác `exact - h` khi đuôi underflow). `t` bằng 0 thì mang dấu của `h`.
+- Đầu vào NaN hoặc vô cực, kết quả chính xác bằng 0, hoặc tràn: cả hai đầu ra là kết quả phép thường. Điểm giữa ngay trên `max` làm tròn về `max` (ties-to-zero), không bật cờ overflow.
+- Nguồn đối chiếu: mô hình tham chiếu của thư viện Haskell `fp-ieee` (viết theo văn bản chuẩn) và các ca test của nó; chưa đọc trực tiếp văn bản IEEE 754-2019.
 
 ### Còn lại trong ma trận mục 1
-`ieee_remainder`, `logb`, so sánh signaling, `roundToIntegralExact`, `augmented_*` cho `longdouble` (đã có loop, chưa test riêng ngoài việc dtype hợp lệ).
+So sánh signaling, `roundToIntegralExact`. `longdouble` (để sau): code có cho mọi định dạng, chỉ x86 80-bit được chạy thử; định dạng khác (quad, double-double) và phần cứng khác chưa kiểm.
 
 ### min/max ±0 và `*_magnitude*` (2026-11-18)
 - Đây là đổi hành vi duy nhất của mục 2: `minimum(+0, -0)` và `maximum(-0, +0)` nay cố định theo thứ tự `-0 < +0`, không còn phụ thuộc thứ tự tham số hay đường tính. Cần release note `compatibility` khi có số PR.

@@ -5610,11 +5610,11 @@ class MaskedArray(ndarray):
             dvar = sqrt(dvar)
         return dvar
 
-    def round(self, decimals=0, out=None):
+    def round(self, decimals=0, out=None, *, mode='ties_even'):
         """
         Return each element rounded to the given number of decimals.
 
-        Refer to `numpy.around` for full documentation.
+        Refer to `numpy.around` for full documentation, including `mode`.
 
         See Also
         --------
@@ -5633,7 +5633,7 @@ class MaskedArray(ndarray):
                 fill_value=1e+20)
 
         """
-        result = self._data.round(decimals=decimals, out=out).view(type(self))
+        result = self._data.round(decimals=decimals, out=out, mode=mode).view(type(self))
         if result.ndim > 0:
             result._mask = self._mask
             result._update_from(self)
@@ -8214,7 +8214,7 @@ def choose(indices, choices, out=None, mode='raise'):
     return d
 
 
-def round(a, decimals=0, out=None):
+def round(a, decimals=0, out=None, *, mode='ties_even'):
     """
     Return a copy of a, rounded to 'decimals' places.
 
@@ -8231,6 +8231,8 @@ def round(a, decimals=0, out=None):
     out : array_like
         Existing array to use for output.
         If not given, returns a default copy of a.
+    mode : str, optional
+        Rounding direction, as for `numpy.round`. Default is ``'ties_even'``.
 
     Notes
     -----
@@ -8262,9 +8264,9 @@ def round(a, decimals=0, out=None):
         fill_value=1e+20)
     """
     if out is None:
-        return np.round(a, decimals, out)
+        return np.round(a, decimals, out, mode=mode)
     else:
-        np.round(getdata(a), decimals, out)
+        np.round(getdata(a), decimals, out, mode=mode)
         if hasattr(out, '_mask'):
             out._mask = getmask(a)
         return out

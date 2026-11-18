@@ -3329,6 +3329,28 @@ round_ties_away: Final[_ufunc_11_f] = ...
 class _ufunc_22_augmented(_ufunc_22):  # type: ignore[misc]
     @override
     @overload
+    def __call__[ScalarT: np.floating](
+        self,
+        x1: ScalarT,
+        x2: ScalarT,
+        /,
+        out: tuple[None, None] | None = None,
+        *,
+        dtype: None = None,
+        **kwargs: Unpack[_Kwargs22],
+    ) -> tuple[ScalarT, ScalarT]: ...
+    @overload
+    def __call__[ScalarT: np.floating](
+        self,
+        x1: npt.NDArray[ScalarT],
+        x2: npt.NDArray[ScalarT] | ScalarT,
+        /,
+        out: tuple[None, None] | None = None,
+        *,
+        dtype: None = None,
+        **kwargs: Unpack[_Kwargs22],
+    ) -> tuple[npt.NDArray[ScalarT], npt.NDArray[ScalarT]]: ...
+    @overload
     def __call__(
         self,
         x1: _FloatLike_co,
@@ -21873,6 +21895,30 @@ class _ufunc_31_f(np.ufunc):  # type: ignore[misc]
 
     #
     @override
+    @overload
+    def __call__[ScalarT: np.floating](
+        self,
+        x1: ScalarT,
+        x2: ScalarT,
+        x3: ScalarT,
+        /,
+        *,
+        out: None = None,
+        dtype: None = None,
+        **kwargs: Unpack[_Kwargs31],
+    ) -> ScalarT: ...
+    @overload
+    def __call__[ScalarT: np.floating](
+        self,
+        x1: npt.NDArray[ScalarT],
+        x2: npt.NDArray[ScalarT] | ScalarT,
+        x3: npt.NDArray[ScalarT] | ScalarT,
+        /,
+        out: None = None,
+        *,
+        dtype: None = None,
+        **kwargs: Unpack[_Kwargs31],
+    ) -> npt.NDArray[ScalarT]: ...
     @overload
     def __call__(
         self,
