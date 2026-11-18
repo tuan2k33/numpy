@@ -108,6 +108,9 @@ Floating point routines
    :toctree: generated/
 
    signbit
+   get_payload
+   set_payload
+   set_payload_signaling
    copysign
    frexp
    ldexp

@@ -2104,6 +2104,115 @@ _half_@name@(npy_half a, npy_half b)
 /**end repeat**/
 
 /*
+ * IEEE 754 compareSignaling*: like the ordinary comparisons, but any NaN
+ * operand, quiet or signaling, raises the invalid flag.
+ */
+/**begin repeat
+ * #TYPE = HALF, FLOAT, DOUBLE, LONGDOUBLE#
+ * #type = npy_float, npy_float, npy_double, npy_longdouble#
+ * #ISHALF = 1, 0, 0, 0#
+ */
+/**begin repeat1
+ * #kind = signaling_less, signaling_less_equal, signaling_greater,
+ *         signaling_greater_equal, signaling_equal, signaling_not_equal#
+ * #OP = <, <=, >, >=, ==, !=#
+ */
+NPY_NO_EXPORT void
+@TYPE@_@kind@(char **args, npy_intp const *dimensions, npy_intp const *steps, void *NPY_UNUSED(func))
+{
+    int has_nan = 0;
+    BINARY_LOOP {
+#if @ISHALF@
+        const @type@ x = npy_half_to_float(*(npy_half *)ip1);
+        const @type@ y = npy_half_to_float(*(npy_half *)ip2);
+#else
+        const @type@ x = *(@type@ *)ip1;
+        const @type@ y = *(@type@ *)ip2;
+#endif
+        has_nan |= npy_isnan(x) || npy_isnan(y);
+        *(npy_bool *)op1 = x @OP@ y;
+    }
+    if (has_nan) {
+        npy_set_floatstatus_invalid();
+    }
+}
+/**end repeat1**/
+/**end repeat**/
+
+/*
+ * IEEE 754 getPayload, setPayload and setPayloadSignaling. The payload is the
+ * significand of a NaN without its quiet bit, as an integer-valued float;
+ * getPayload of a non-NaN is -1 and an invalid payload gives +0.
+ */
+/**begin repeat
+ * #TYPE = HALF, FLOAT, DOUBLE#
+ * #U = npy_uint16, npy_uint32, npy_uint64#
+ * #type = npy_float, npy_float, npy_double#
+ * #c = f, f, #
+ * #NMAN = 10, 23, 52#
+ * #NEXP = 5, 8, 11#
+ * #ISHALF = 1, 0, 0#
+ */
+#define _PL_QBIT ((@U@)1 << (@NMAN@ - 1))
+#define _PL_EXP ((@U@)((1u << @NEXP@) - 1) << @NMAN@)
+
+static inline @type@
+_payload_in_@TYPE@(const char *p)
+{
+#if @ISHALF@
+    return npy_half_to_float(*(npy_half *)p);
+#else
+    return *(@type@ *)p;
+#endif
+}
+
+static inline void
+_payload_out_@TYPE@(char *p, @U@ bits)
+{
+    memcpy(p, &bits, sizeof(bits));
+}
+
+NPY_NO_EXPORT void
+@TYPE@_get_payload(char **args, npy_intp const *dimensions, npy_intp const *steps, void *NPY_UNUSED(func))
+{
+    UNARY_LOOP {
+        @U@ u;
+        memcpy(&u, ip1, sizeof(u));
+        const @U@ man = u & ((((@U@)1) << @NMAN@) - 1);
+        const int is_nan = (u & _PL_EXP) == _PL_EXP && man != 0;
+        const @type@ r = is_nan ? (@type@)(man & (_PL_QBIT - 1)) : -1;
+#if @ISHALF@
+        *(npy_half *)op1 = npy_float_to_half(r);
+#else
+        *(@type@ *)op1 = r;
+#endif
+    }
+}
+
+/**begin repeat1
+ * #kind = set_payload, set_payload_signaling#
+ * #signaling = 0, 1#
+ */
+NPY_NO_EXPORT void
+@TYPE@_@kind@(char **args, npy_intp const *dimensions, npy_intp const *steps, void *NPY_UNUSED(func))
+{
+    UNARY_LOOP {
+        const @type@ v = _payload_in_@TYPE@(ip1);
+        const int ok = !npy_isnan(v) && v >= (@signaling@ ? 1 : 0) &&
+                       v < (@type@)_PL_QBIT && v == npy_trunc@c@(v);
+        @U@ bits = 0;
+        if (ok) {
+            bits = _PL_EXP | (@U@)v | (@signaling@ ? 0 : _PL_QBIT);
+        }
+        _payload_out_@TYPE@(op1, bits);
+    }
+}
+/**end repeat1**/
+#undef _PL_QBIT
+#undef _PL_EXP
+/**end repeat**/
+
+/*
  * IEEE 754 remainder and logB from libm. float16 goes through float, where
  * both are exact.
  */

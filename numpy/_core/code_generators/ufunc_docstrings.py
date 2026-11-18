@@ -2110,6 +2110,348 @@ add_newdoc('numpy._core.umath', 'logb',
 
     """)
 
+add_newdoc('numpy._core.umath', 'signaling_less',
+    """
+    IEEE 754 compareSignaling: ``x1 < x2`` that raises invalid on NaNs.
+
+    The result is the same as `less`, but any NaN operand, quiet or
+    signaling, raises the invalid floating-point flag, handled by
+    `numpy.errstate` (a warning by default).
+
+    Parameters
+    ----------
+    x1, x2 : array_like
+        Input values.
+        $BROADCASTABLE_2
+    $PARAMS
+
+    Returns
+    -------
+    out : ndarray or bool
+        The result of ``x1 < x2``, element-wise.
+        $OUT_SCALAR_2
+
+    See Also
+    --------
+    less
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> np.signaling_less([1.0, 2.0], [2.0, 2.0])
+    array([ True, False])
+    >>> with np.errstate(invalid="raise"):
+    ...     np.signaling_less(np.nan, 1.0)
+    Traceback (most recent call last):
+    ...
+    FloatingPointError: invalid value encountered in signaling_less
+
+    """)
+
+add_newdoc('numpy._core.umath', 'signaling_less_equal',
+    """
+    IEEE 754 compareSignaling: ``x1 <= x2`` that raises invalid on NaNs.
+
+    The result is the same as `less_equal`, but any NaN operand, quiet or
+    signaling, raises the invalid floating-point flag, handled by
+    `numpy.errstate` (a warning by default).
+
+    Parameters
+    ----------
+    x1, x2 : array_like
+        Input values.
+        $BROADCASTABLE_2
+    $PARAMS
+
+    Returns
+    -------
+    out : ndarray or bool
+        The result of ``x1 <= x2``, element-wise.
+        $OUT_SCALAR_2
+
+    See Also
+    --------
+    less_equal
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> np.signaling_less_equal([1.0, 2.0], [2.0, 2.0])
+    array([ True,  True])
+    >>> with np.errstate(invalid="raise"):
+    ...     np.signaling_less_equal(np.nan, 1.0)
+    Traceback (most recent call last):
+    ...
+    FloatingPointError: invalid value encountered in signaling_less_equal
+
+    """)
+
+add_newdoc('numpy._core.umath', 'signaling_greater',
+    """
+    IEEE 754 compareSignaling: ``x1 > x2`` that raises invalid on NaNs.
+
+    The result is the same as `greater`, but any NaN operand, quiet or
+    signaling, raises the invalid floating-point flag, handled by
+    `numpy.errstate` (a warning by default).
+
+    Parameters
+    ----------
+    x1, x2 : array_like
+        Input values.
+        $BROADCASTABLE_2
+    $PARAMS
+
+    Returns
+    -------
+    out : ndarray or bool
+        The result of ``x1 > x2``, element-wise.
+        $OUT_SCALAR_2
+
+    See Also
+    --------
+    greater
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> np.signaling_greater([1.0, 2.0], [2.0, 2.0])
+    array([False, False])
+    >>> with np.errstate(invalid="raise"):
+    ...     np.signaling_greater(np.nan, 1.0)
+    Traceback (most recent call last):
+    ...
+    FloatingPointError: invalid value encountered in signaling_greater
+
+    """)
+
+add_newdoc('numpy._core.umath', 'signaling_greater_equal',
+    """
+    IEEE 754 compareSignaling: ``x1 >= x2`` that raises invalid on NaNs.
+
+    The result is the same as `greater_equal`, but any NaN operand, quiet or
+    signaling, raises the invalid floating-point flag, handled by
+    `numpy.errstate` (a warning by default).
+
+    Parameters
+    ----------
+    x1, x2 : array_like
+        Input values.
+        $BROADCASTABLE_2
+    $PARAMS
+
+    Returns
+    -------
+    out : ndarray or bool
+        The result of ``x1 >= x2``, element-wise.
+        $OUT_SCALAR_2
+
+    See Also
+    --------
+    greater_equal
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> np.signaling_greater_equal([1.0, 2.0], [2.0, 2.0])
+    array([False,  True])
+    >>> with np.errstate(invalid="raise"):
+    ...     np.signaling_greater_equal(np.nan, 1.0)
+    Traceback (most recent call last):
+    ...
+    FloatingPointError: invalid value encountered in signaling_greater_equal
+
+    """)
+
+add_newdoc('numpy._core.umath', 'signaling_equal',
+    """
+    IEEE 754 compareSignaling: ``x1 == x2`` that raises invalid on NaNs.
+
+    The result is the same as `equal`, but any NaN operand, quiet or
+    signaling, raises the invalid floating-point flag, handled by
+    `numpy.errstate` (a warning by default).
+
+    Parameters
+    ----------
+    x1, x2 : array_like
+        Input values.
+        $BROADCASTABLE_2
+    $PARAMS
+
+    Returns
+    -------
+    out : ndarray or bool
+        The result of ``x1 == x2``, element-wise.
+        $OUT_SCALAR_2
+
+    See Also
+    --------
+    equal
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> np.signaling_equal([1.0, 2.0], [2.0, 2.0])
+    array([False,  True])
+    >>> with np.errstate(invalid="raise"):
+    ...     np.signaling_equal(np.nan, 1.0)
+    Traceback (most recent call last):
+    ...
+    FloatingPointError: invalid value encountered in signaling_equal
+
+    """)
+
+add_newdoc('numpy._core.umath', 'signaling_not_equal',
+    """
+    IEEE 754 compareSignaling: ``x1 != x2`` that raises invalid on NaNs.
+
+    The result is the same as `not_equal`, but any NaN operand, quiet or
+    signaling, raises the invalid floating-point flag, handled by
+    `numpy.errstate` (a warning by default).
+
+    Parameters
+    ----------
+    x1, x2 : array_like
+        Input values.
+        $BROADCASTABLE_2
+    $PARAMS
+
+    Returns
+    -------
+    out : ndarray or bool
+        The result of ``x1 != x2``, element-wise.
+        $OUT_SCALAR_2
+
+    See Also
+    --------
+    not_equal
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> np.signaling_not_equal([1.0, 2.0], [2.0, 2.0])
+    array([ True, False])
+    >>> with np.errstate(invalid="raise"):
+    ...     np.signaling_not_equal(np.nan, 1.0)
+    Traceback (most recent call last):
+    ...
+    FloatingPointError: invalid value encountered in signaling_not_equal
+
+    """)
+
+add_newdoc('numpy._core.umath', 'get_payload',
+    """
+    IEEE 754 getPayload: the payload of a NaN, element-wise.
+
+    The payload is the significand of the NaN without its quiet bit, returned
+    as an integer-valued float of the input type. For values that are not
+    NaN the result is ``-1``. No floating-point exception is raised.
+
+    Parameters
+    ----------
+    x : array_like
+        Input values.
+    $PARAMS
+
+    Returns
+    -------
+    y : ndarray or scalar
+        The payload, or ``-1``.
+        $OUT_SCALAR_1
+
+    See Also
+    --------
+    set_payload, set_payload_signaling, issignaling
+
+    Notes
+    -----
+    Only the binary16, binary32 and binary64 formats have a loop.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> np.get_payload([np.set_payload(42.0), np.nan, 1.0])
+    array([42.,  0., -1.])
+
+    """)
+
+add_newdoc('numpy._core.umath', 'set_payload',
+    """
+    IEEE 754 setPayload: a quiet NaN with the given payload.
+
+    `x` must be an integer-valued float with ``0 <= x < 2**(m - 1)``,
+    where ``m`` is the number of significand bits of the type stored
+    explicitly (10, 23 and 52 for float16, float32 and float64); otherwise
+    the result is ``+0.0``. The NaN has a positive sign. No floating-point
+    exception is raised.
+
+    Parameters
+    ----------
+    x : array_like
+        Payloads.
+    $PARAMS
+
+    Returns
+    -------
+    y : ndarray or scalar
+        Quiet NaNs, or ``+0.0`` where the payload is invalid.
+        $OUT_SCALAR_1
+
+    See Also
+    --------
+    get_payload, set_payload_signaling, issignaling
+
+    Notes
+    -----
+    Only the binary16, binary32 and binary64 formats have a loop.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> y = np.set_payload(np.array([5.0, 2.5, -1.0]))
+    >>> np.issignaling(y), np.get_payload(y)
+    (array([False, False, False]), array([ 5., -1., -1.]))
+
+    """)
+
+add_newdoc('numpy._core.umath', 'set_payload_signaling',
+    """
+    IEEE 754 setPayloadSignaling: a signaling NaN with the given payload.
+
+    `x` must be an integer-valued float with ``1 <= x < 2**(m - 1)``,
+    where ``m`` is the number of significand bits of the type stored
+    explicitly (10, 23 and 52 for float16, float32 and float64); otherwise
+    the result is ``+0.0``. The NaN has a positive sign. No floating-point
+    exception is raised.
+
+    Parameters
+    ----------
+    x : array_like
+        Payloads.
+    $PARAMS
+
+    Returns
+    -------
+    y : ndarray or scalar
+        Signaling NaNs, or ``+0.0`` where the payload is invalid.
+        $OUT_SCALAR_1
+
+    See Also
+    --------
+    get_payload, set_payload, issignaling
+
+    Notes
+    -----
+    Only the binary16, binary32 and binary64 formats have a loop.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> y = np.set_payload_signaling(np.array([5.0, 2.5, -1.0]))
+    >>> np.issignaling(y), np.get_payload(y)
+    (array([ True, False, False]), array([ 5., -1., -1.]))
+
+    """)
+
 add_newdoc('numpy._core.umath', 'isnat',
     """
     Test element-wise for NaT (not a time) and return result as a boolean array.

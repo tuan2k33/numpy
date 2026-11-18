@@ -50,7 +50,7 @@ __all__ = [
     'conjugate', 'copysign', 'cos', 'cosh', 'bitwise_count', 'deg2rad',
     'degrees', 'divide', 'divmod', 'e', 'equal', 'euler_gamma', 'exp', 'exp2',
     'expm1', 'fabs', 'floor', 'floor_divide', 'float_power', 'fma', 'fmax', 'fmin',
-    'fmod', 'frexp', 'frompyfunc', 'gcd', 'greater', 'greater_equal',
+    'fmod', 'frexp', 'frompyfunc', 'gcd', 'get_payload', 'greater', 'greater_equal',
     'heaviside', 'hypot', 'ieee_remainder', 'invert', 'isfinite', 'isinf', 'isnan', 'isnat',
     'isnormal', 'issignaling', 'issubnormal',
     'lcm', 'ldexp', 'left_shift', 'less', 'less_equal', 'log', 'log10',
@@ -59,7 +59,8 @@ __all__ = [
     'minimum', 'minimum_magnitude', 'minimum_magnitude_number', 'mod',
     'modf', 'multiply', 'negative', 'nextafter', 'not_equal', 'pi', 'positive',
     'power', 'rad2deg', 'radians', 'reciprocal', 'remainder', 'right_shift',
-    'rint', 'round_ties_away', 'round_ties_zero', 'sign', 'signbit', 'sin', 'sinh',
+    'rint', 'round_ties_away', 'round_ties_zero', 'set_payload', 'set_payload_signaling', 'sign',
+    'signaling_equal', 'signaling_greater', 'signaling_greater_equal', 'signaling_less', 'signaling_less_equal', 'signaling_not_equal', 'signbit', 'sin', 'sinh',
     'spacing', 'sqrt', 'square',
     'subtract', 'tan', 'tanh', 'total_order', 'total_order_mag',
     'true_divide', 'trunc', 'vecdot', 'vecmat']

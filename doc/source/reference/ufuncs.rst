@@ -368,6 +368,12 @@ Comparison functions
     less_equal
     total_order
     total_order_mag
+    signaling_equal
+    signaling_greater
+    signaling_greater_equal
+    signaling_less
+    signaling_less_equal
+    signaling_not_equal
     not_equal
     equal
 
@@ -443,6 +449,9 @@ single operation.
     issubnormal
     fabs
     signbit
+    get_payload
+    set_payload
+    set_payload_signaling
     copysign
     nextafter
     spacing
