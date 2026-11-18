@@ -185,6 +185,8 @@ Toàn bộ nằm trên một branch `ieee754` (gộp từ `feat/fma`, `feat/roun
 | `augmented_add`, `augmented_subtract`, `augmented_multiply` | xong, 24 test mới |
 | `minimum`/`maximum`/`fmin`/`fmax`: `-0 < +0` | xong, 540 test mới (`test_minmax_zeros.py`); mọi đường: scalar, SIMD, reduce, `at`, float16, longdouble; tốc độ không đổi |
 | `maximum_magnitude`, `minimum_magnitude` và hai biến thể `_number` | xong, 72 test mới (`test_minmax_magnitude.py`), loop scalar (chưa SIMD) |
+| `isnormal`, `issubnormal`, `issignaling` | xong, 12 test mới (`test_fpclass_ieee.py`); đọc bit nên sNaN không đặt cờ |
+| `total_order`, `total_order_mag` | xong, 9 test mới (`test_total_order.py`); khoá bit không dấu |
 
 Toàn bộ suite đỗ 50612, 0 lỗi.
 
@@ -200,10 +202,15 @@ Toàn bộ suite đỗ 50612, 0 lỗi.
 - **Chưa kiểm với văn bản chuẩn:** (1) kết quả NaN, vô cực hoặc tràn: hiện cả hai đầu ra là kết quả phép thường; (2) kết quả underflow: `t` có thể không biểu diễn chính xác (nhất là tích `float16`), hiện làm tròn gần nhất; (3) dấu của `t` khi cả hai bằng 0; (4) tràn với ties-to-zero ở sát `max` (`x = max`, `y = ulp/2`) hiện cho `inf` chứ chưa chắc chuẩn đòi `max`.
 
 ### Còn lại trong ma trận mục 1
-`total_order`, `isnormal`/`issubnormal`/`issignaling`, `ieee_remainder`, `logb`, so sánh signaling, `roundToIntegralExact`, `augmented_*` cho `longdouble` (đã có loop, chưa test riêng ngoài việc dtype hợp lệ).
+`ieee_remainder`, `logb`, so sánh signaling, `roundToIntegralExact`, `augmented_*` cho `longdouble` (đã có loop, chưa test riêng ngoài việc dtype hợp lệ).
 
 ### min/max ±0 và `*_magnitude*` (2026-11-18)
 - Đây là đổi hành vi duy nhất của mục 2: `minimum(+0, -0)` và `maximum(-0, +0)` nay cố định theo thứ tự `-0 < +0`, không còn phụ thuộc thứ tự tham số hay đường tính. Cần release note `compatibility` khi có số PR.
 - Reduce giữ đường vector gốc (nhanh), chỉ tính lại bằng scalar khi kết quả bằng 0. ARM (ASIMD) dựa vào FMAX/FMIN đã xếp ±0 đúng, nên bỏ bước sửa; chưa chạy thử trên ARM.
 - `complex` không đổi (so sánh từ điển, ngoài 754). `np.ma`, `nanmin`/`nanmax` đi qua cùng loop nên được hưởng; `argmin`/`argmax` không đổi.
 - `*_magnitude*` chỉ có loop scalar cho `e, f, d, g`; `sNaN` đặt cờ invalid như chuẩn, khác `maximum`/`minimum` (không đặt cờ).
+
+### Phân loại và totalOrder (2026-11-18)
+- `longdouble`: đọc bit qua `npy_math_private.h` cho x86 80-bit và IEEE quad; `longdouble == double` dùng đường double; double-double (PowerPC) dùng double đứng đầu, rồi double sau cho `total_order`. Chỉ x86 80-bit được chạy thử.
+- Bit quiet của NaN là bit cao nhất của phần định trị (x86, ARM, RISC-V, POWER). MIPS cũ (trước NaN2008) ngược lại, không hỗ trợ.
+- `total_order` chưa dùng làm khoá sắp xếp (`np.sort(kind=...)`); thứ tự giữa các NaN cùng dấu và cùng loại theo payload (chuẩn để tuỳ cài đặt).
