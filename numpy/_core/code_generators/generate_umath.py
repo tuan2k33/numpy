@@ -1130,6 +1130,30 @@ defdict = {
           None,
           TD(flts),
           ),
+'maximum_magnitude':
+    Ufunc(2, 1, ReorderableNone,
+          docstrings.get('numpy._core.umath.maximum_magnitude'),
+          None,
+          TD(flts),
+          ),
+'maximum_magnitude_number':
+    Ufunc(2, 1, ReorderableNone,
+          docstrings.get('numpy._core.umath.maximum_magnitude_number'),
+          None,
+          TD(flts),
+          ),
+'minimum_magnitude':
+    Ufunc(2, 1, ReorderableNone,
+          docstrings.get('numpy._core.umath.minimum_magnitude'),
+          None,
+          TD(flts),
+          ),
+'minimum_magnitude_number':
+    Ufunc(2, 1, ReorderableNone,
+          docstrings.get('numpy._core.umath.minimum_magnitude_number'),
+          None,
+          TD(flts),
+          ),
 'fma':
     Ufunc(3, 1, None,
           docstrings.get('numpy._core.umath.fma'),

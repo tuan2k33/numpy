@@ -440,6 +440,10 @@ single operation.
     nextafter
     spacing
     fma
+    maximum_magnitude
+    maximum_magnitude_number
+    minimum_magnitude
+    minimum_magnitude_number
     modf
     ldexp
     frexp

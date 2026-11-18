@@ -162,12 +162,16 @@ Extrema finding
    :toctree: generated/
 
    maximum
+   maximum_magnitude
+   maximum_magnitude_number
    max
    amax
    fmax
    nanmax
    
    minimum
+   minimum_magnitude
+   minimum_magnitude_number
    min
    amin
    fmin

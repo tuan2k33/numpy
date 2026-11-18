@@ -1980,6 +1980,56 @@ _half_@name@(npy_half a, npy_half b)
 }
 /**end repeat**/
 
+/*
+ * IEEE 754-2019 maximumMagnitude and minimumMagnitude: the operand with the
+ * larger (smaller) magnitude, else maximum (minimum) with -0 < +0. The
+ * *_number forms return the number when exactly one operand is a NaN.
+ */
+/**begin repeat
+ * #TYPE = HALF, FLOAT, DOUBLE, LONGDOUBLE#
+ * #type = npy_float, npy_float, npy_double, npy_longdouble#
+ * #c = f, f, , l#
+ * #ISHALF = 1, 0, 0, 0#
+ */
+/**begin repeat1
+ * #kind = maximum_magnitude, minimum_magnitude, maximum_magnitude_number, minimum_magnitude_number#
+ * #is_max = 1, 0, 1, 0#
+ * #skip_nan = 0, 0, 1, 1#
+ */
+static inline @type@
+_@kind@_@TYPE@(@type@ x, @type@ y)
+{
+    if (npy_isnan(x) || npy_isnan(y)) {
+#if @skip_nan@
+        return npy_isnan(y) ? x : y;
+#else
+        return x + y;
+#endif
+    }
+    const @type@ ax = npy_fabs@c@(x);
+    const @type@ ay = npy_fabs@c@(y);
+    if (ax != ay) {
+        return ((ax > ay) == @is_max@) ? x : y;
+    }
+    return ((npy_signbit(x) != 0) == @is_max@) ? y : x;
+}
+
+NPY_NO_EXPORT void
+@TYPE@_@kind@(char **args, npy_intp const *dimensions, npy_intp const *steps, void *NPY_UNUSED(func))
+{
+    BINARY_LOOP {
+#if @ISHALF@
+        const @type@ x = npy_half_to_float(*(npy_half *)ip1);
+        const @type@ y = npy_half_to_float(*(npy_half *)ip2);
+        *((npy_half *)op1) = npy_float_to_half(_@kind@_@TYPE@(x, y));
+#else
+        *((@type@ *)op1) = _@kind@_@TYPE@(*(@type@ *)ip1, *(@type@ *)ip2);
+#endif
+    }
+}
+/**end repeat1**/
+/**end repeat**/
+
 /**begin repeat
  * #kind = maximum, minimum#
  * #FN = _half_max, _half_min#

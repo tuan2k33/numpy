@@ -3995,6 +3995,146 @@ add_newdoc('numpy._core.umath', 'nextafter',
 
     """)
 
+add_newdoc('numpy._core.umath', 'maximum_magnitude',
+    """
+    Element-wise maximum by magnitude, as in IEEE 754-2019.
+
+    Returns the element of `x1` and `x2` with the larger absolute value. If the
+    absolute values are equal, the larger of the two is returned, with
+    ``-0.0 < +0.0``. If either element is a NaN, a NaN is returned.
+
+    Parameters
+    ----------
+    x1, x2 : array_like
+        The arrays holding the elements to be compared.
+        $BROADCASTABLE_2
+    $PARAMS
+
+    Returns
+    -------
+    y : ndarray or scalar
+        The element with the larger magnitude, element-wise.
+        $OUT_SCALAR_2
+
+    See Also
+    --------
+    maximum_magnitude_number, minimum_magnitude, maximum
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> np.maximum_magnitude([1, -3, 2.5], [-2, 3, -2.5])
+    array([-2. ,  3. ,  2.5])
+    >>> np.maximum_magnitude([np.nan, 1.0], [2.0, np.nan])
+    array([nan, nan])
+
+    """)
+
+add_newdoc('numpy._core.umath', 'minimum_magnitude',
+    """
+    Element-wise minimum by magnitude, as in IEEE 754-2019.
+
+    Returns the element of `x1` and `x2` with the smaller absolute value. If the
+    absolute values are equal, the smaller of the two is returned, with
+    ``-0.0 < +0.0``. If either element is a NaN, a NaN is returned.
+
+    Parameters
+    ----------
+    x1, x2 : array_like
+        The arrays holding the elements to be compared.
+        $BROADCASTABLE_2
+    $PARAMS
+
+    Returns
+    -------
+    y : ndarray or scalar
+        The element with the smaller magnitude, element-wise.
+        $OUT_SCALAR_2
+
+    See Also
+    --------
+    minimum_magnitude_number, maximum_magnitude, minimum
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> np.minimum_magnitude([1, -3, 2.5], [-2, 3, -2.5])
+    array([ 1. , -3. , -2.5])
+    >>> np.minimum_magnitude([np.nan, 1.0], [2.0, np.nan])
+    array([nan, nan])
+
+    """)
+
+add_newdoc('numpy._core.umath', 'maximum_magnitude_number',
+    """
+    Element-wise maximum by magnitude, as in IEEE 754-2019.
+
+    Returns the element of `x1` and `x2` with the larger absolute value. If the
+    absolute values are equal, the larger of the two is returned, with
+    ``-0.0 < +0.0``. If exactly one element is a NaN, the other one is returned; if both are NaNs, a NaN is returned.
+
+    Parameters
+    ----------
+    x1, x2 : array_like
+        The arrays holding the elements to be compared.
+        $BROADCASTABLE_2
+    $PARAMS
+
+    Returns
+    -------
+    y : ndarray or scalar
+        The element with the larger magnitude, element-wise.
+        $OUT_SCALAR_2
+
+    See Also
+    --------
+    maximum_magnitude, minimum_magnitude_number, fmax
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> np.maximum_magnitude_number([1, -3, 2.5], [-2, 3, -2.5])
+    array([-2. ,  3. ,  2.5])
+    >>> np.maximum_magnitude_number([np.nan, 1.0], [2.0, np.nan])
+    array([2., 1.])
+
+    """)
+
+add_newdoc('numpy._core.umath', 'minimum_magnitude_number',
+    """
+    Element-wise minimum by magnitude, as in IEEE 754-2019.
+
+    Returns the element of `x1` and `x2` with the smaller absolute value. If the
+    absolute values are equal, the smaller of the two is returned, with
+    ``-0.0 < +0.0``. If exactly one element is a NaN, the other one is returned; if both are NaNs, a NaN is returned.
+
+    Parameters
+    ----------
+    x1, x2 : array_like
+        The arrays holding the elements to be compared.
+        $BROADCASTABLE_2
+    $PARAMS
+
+    Returns
+    -------
+    y : ndarray or scalar
+        The element with the smaller magnitude, element-wise.
+        $OUT_SCALAR_2
+
+    See Also
+    --------
+    minimum_magnitude, maximum_magnitude_number, fmin
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> np.minimum_magnitude_number([1, -3, 2.5], [-2, 3, -2.5])
+    array([ 1. , -3. , -2.5])
+    >>> np.minimum_magnitude_number([np.nan, 1.0], [2.0, np.nan])
+    array([2., 1.])
+
+    """)
+
 add_newdoc('numpy._core.umath', 'fma',
     """
     Compute ``x1 * x2 + x3`` element-wise with a single rounding.
