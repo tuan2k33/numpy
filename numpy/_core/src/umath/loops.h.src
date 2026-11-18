@@ -356,7 +356,7 @@ NPY_CPU_DISPATCH_DECLARE(NPY_NO_EXPORT void @TYPE@_fma, (
  *  #TYPE = FLOAT, DOUBLE#
  */
 /**begin repeat1
- * #kind = round_ties_away, round_ties_zero, signaling_less, signaling_less_equal,
+ * #kind = rint_away, rint_zero, signaling_less, signaling_less_equal,
  *         signaling_greater, signaling_greater_equal, signaling_equal,
  *         signaling_not_equal, get_payload, set_payload, set_payload_signaling,
  *         ieee_remainder, logb, total_order, total_order_mag, isnormal,
@@ -465,7 +465,7 @@ NPY_NO_EXPORT void
 #endif
 
 /**begin repeat1
- * #kind = round_ties_away, round_ties_zero, signaling_less, signaling_less_equal,
+ * #kind = rint_away, rint_zero, signaling_less, signaling_less_equal,
  *         signaling_greater, signaling_greater_equal, signaling_equal,
  *         signaling_not_equal, get_payload, set_payload, set_payload_signaling,
  *         ieee_remainder, logb, total_order, total_order_mag, isnormal,

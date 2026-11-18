@@ -10,8 +10,8 @@ MODES = ["ties_even", "ties_away", "ties_zero",
          "toward_positive", "toward_negative", "toward_zero"]
 UFUNC = {
     "ties_even": np.rint,
-    "ties_away": np.round_ties_away,
-    "ties_zero": np.round_ties_zero,
+    "ties_away": np.rint_away,
+    "ties_zero": np.rint_zero,
     "toward_positive": np.ceil,
     "toward_negative": np.floor,
     "toward_zero": np.trunc,
@@ -91,9 +91,9 @@ class TestTable:
                            np.round(x, mode=ALIASES[alias]))
 
     def test_ties_zero_differs_from_toward_zero(self):
-        assert np.round_ties_zero(2.6) == 3.0
+        assert np.rint_zero(2.6) == 3.0
         assert np.trunc(2.6) == 2.0
-        assert np.round_ties_zero(-2.6) == -3.0
+        assert np.rint_zero(-2.6) == -3.0
 
     def test_default_is_ties_even(self):
         x = np.array([0.5, 1.5, 2.5, 3.5, -0.5])
@@ -252,7 +252,7 @@ class TestInterface:
         assert round(np.float64(2.5)) == 2
 
     def test_ufunc_dtypes_and_out(self):
-        for uf in (np.round_ties_away, np.round_ties_zero):
+        for uf in (np.rint_away, np.rint_zero):
             assert uf(np.int8(3)).dtype == np.float16
             assert uf(np.int16(3)).dtype == np.float32
             assert uf(np.int32(3)).dtype == np.float64
@@ -271,11 +271,11 @@ class TestInterface:
     def test_where_and_strides(self):
         x = np.arange(-6, 6) / 2
         out = np.full(12, 99.0)
-        np.round_ties_away(x, out=out, where=x > 0)
+        np.rint_away(x, out=out, where=x > 0)
         expect = [reference(float(v), "ties_away") if v > 0 else 99.0 for v in x]
         assert_array_equal(out, expect)
         s = x[::2]
-        assert_array_equal(np.round_ties_zero(s), [reference(float(v), "ties_zero")
+        assert_array_equal(np.rint_zero(s), [reference(float(v), "ties_zero")
                                                    for v in s])
 
 

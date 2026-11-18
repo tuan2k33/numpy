@@ -59,7 +59,7 @@ __all__ = [
     'minimum', 'minimum_magnitude', 'minimum_magnitude_number', 'mod',
     'modf', 'multiply', 'negative', 'nextafter', 'not_equal', 'pi', 'positive',
     'power', 'rad2deg', 'radians', 'reciprocal', 'remainder', 'right_shift',
-    'rint', 'round_ties_away', 'round_ties_zero', 'set_payload', 'set_payload_signaling', 'sign',
+    'rint', 'rint_away', 'rint_zero', 'set_payload', 'set_payload_signaling', 'sign',
     'signaling_equal', 'signaling_greater', 'signaling_greater_equal', 'signaling_less', 'signaling_less_equal', 'signaling_not_equal', 'signbit', 'sin', 'sinh',
     'spacing', 'sqrt', 'square',
     'subtract', 'tan', 'tanh', 'total_order', 'total_order_mag',

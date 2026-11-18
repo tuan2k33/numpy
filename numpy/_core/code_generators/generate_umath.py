@@ -1282,15 +1282,15 @@ defdict = {
           None,
           TD(flts, dispatch=[('loops_ieee754', 'fd')]),
           ),
-'round_ties_away':
+'rint_away':
     Ufunc(1, 1, None,
-          docstrings.get('numpy._core.umath.round_ties_away'),
+          docstrings.get('numpy._core.umath.rint_away'),
           None,
           TD(flts, dispatch=[('loops_ieee754', 'fd')]),
           ),
-'round_ties_zero':
+'rint_zero':
     Ufunc(1, 1, None,
-          docstrings.get('numpy._core.umath.round_ties_zero'),
+          docstrings.get('numpy._core.umath.rint_zero'),
           None,
           TD(flts, dispatch=[('loops_ieee754', 'fd')]),
           ),

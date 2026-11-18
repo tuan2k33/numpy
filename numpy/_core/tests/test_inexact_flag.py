@@ -77,7 +77,7 @@ def test_round_to_integral_exact(dtype, step):
 @pytest.mark.parametrize("dtype", FLOATS)
 @pytest.mark.parametrize("step", [1, 2, -3])
 @pytest.mark.parametrize("func", [np.floor, np.ceil, np.trunc,
-                                  np.round_ties_away, np.round_ties_zero])
+                                  np.rint_away, np.rint_zero])
 def test_round_to_integral_is_quiet(func, dtype, step):
     x = np.linspace(-5, 5, 41).astype(dtype)[::step]
     assert not raises_inexact(func, x)

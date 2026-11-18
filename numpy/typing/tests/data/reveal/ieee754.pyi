@@ -13,8 +13,8 @@ AR_b: npt.NDArray[np.bool]
 assert_type(np.fma(f8, f8, f8), np.float64)
 assert_type(np.fma(AR_f4, AR_f4, f4), npt.NDArray[np.float32])
 
-assert_type(np.round_ties_away(f4), np.float32)
-assert_type(np.round_ties_zero(AR_f8), npt.NDArray[np.float64])
+assert_type(np.rint_away(f4), np.float32)
+assert_type(np.rint_zero(AR_f8), npt.NDArray[np.float64])
 assert_type(np.round(AR_f8, mode="ties_away"), npt.NDArray[np.float64])
 assert_type(np.round(f8, 2, mode="toward_positive"), np.float64)
 assert_type(AR_f8.round(mode="toward_zero"), npt.NDArray[np.float64])

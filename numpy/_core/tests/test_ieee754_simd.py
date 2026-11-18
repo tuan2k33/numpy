@@ -5,7 +5,7 @@ import pytest
 import numpy as np
 from numpy.testing import IS_WASM
 
-UNARY = ["round_ties_away", "round_ties_zero", "logb", "get_payload", "set_payload",
+UNARY = ["rint_away", "rint_zero", "logb", "get_payload", "set_payload",
          "set_payload_signaling", "isnormal", "issubnormal", "issignaling"]
 BINARY = ["maximum_magnitude", "minimum_magnitude", "maximum_magnitude_number",
           "minimum_magnitude_number", "total_order", "total_order_mag",

@@ -3890,8 +3890,8 @@ def round(a, decimals=0, out=None, *, mode='ties_even'):
         `mode`                 Aliases      Function for ``decimals=0``
         =====================  ===========  =====================================
         ``'ties_even'``        half_even    `rint` (halfway cases to even)
-        ``'ties_away'``        half_away    `round_ties_away`
-        ``'ties_zero'``        half_zero    `round_ties_zero`
+        ``'ties_away'``        half_away    `rint_away`
+        ``'ties_zero'``        half_zero    `rint_zero`
         ``'toward_positive'``  ceil         `ceil`
         ``'toward_negative'``  floor        `floor`
         ``'toward_zero'``      trunc        `trunc`
@@ -3918,7 +3918,7 @@ def round(a, decimals=0, out=None, *, mode='ties_even'):
     --------
     ndarray.round : equivalent method
     around : an alias for this function
-    ceil, fix, floor, rint, trunc, round_ties_away, round_ties_zero
+    ceil, fix, floor, rint, trunc, rint_away, rint_zero
 
 
     Notes

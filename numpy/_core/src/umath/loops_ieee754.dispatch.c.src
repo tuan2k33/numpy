@@ -219,7 +219,7 @@ m_@kind@_@sfx@(const @type@ *a, const @type@ *b)
 /*************************** rounding *********************************/
 
 /**begin repeat1
- * #kind = round_ties_away, round_ties_zero#
+ * #kind = rint_away, rint_zero#
  * #CMP = cmpge, cmpgt#
  */
 NPY_FINLINE npyv_@sfx@
@@ -430,7 +430,7 @@ NPY_NO_EXPORT void NPY_CPU_DISPATCH_CURFX(@TYPE@_@kind@)
 /**end repeat1**/
 
 /**begin repeat1
- * #kind = round_ties_away, round_ties_zero, get_payload, set_payload,
+ * #kind = rint_away, rint_zero, get_payload, set_payload,
  *         set_payload_signaling#
  */
 NPY_NO_EXPORT void NPY_CPU_DISPATCH_CURFX(@TYPE@_@kind@)

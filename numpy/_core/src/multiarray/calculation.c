@@ -570,9 +570,9 @@ get_round_ufunc(multiarray_umath_state *state, NPY_ROUND_MODE mode)
 {
     switch (mode) {
         case NPY_ROUND_TIES_AWAY:
-            return state->n_ops.round_ties_away;
+            return state->n_ops.rint_away;
         case NPY_ROUND_TIES_ZERO:
-            return state->n_ops.round_ties_zero;
+            return state->n_ops.rint_zero;
         case NPY_ROUND_TOWARD_POSITIVE:
             return state->n_ops.ceil;
         case NPY_ROUND_TOWARD_NEGATIVE:

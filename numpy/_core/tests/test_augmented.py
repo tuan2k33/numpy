@@ -19,7 +19,7 @@ def _fr(x):
     return Fraction(*np.asarray(x)[()].as_integer_ratio())
 
 
-def round_ties_zero(value, dtype):
+def rint_zero(value, dtype):
     """Round an exact Fraction to `dtype`: nearest, ties toward zero."""
     info = np.finfo(dtype)
     p, emin, emax = info.nmant + 1, info.minexp, info.maxexp - 1
@@ -55,13 +55,13 @@ def augmented_model(name, x, y, dtype):
     exact = op(_fr(x), _fr(y))
     if exact == 0:
         return plain, plain
-    h = round_ties_zero(exact, dtype)
+    h = rint_zero(exact, dtype)
     if not np.isfinite(h):
         return h, h
     w = exact - _fr(h)
     if w == 0:
         return h, np.copysign(dtype(0), h)
-    return h, round_ties_zero(w, dtype)
+    return h, rint_zero(w, dtype)
 
 
 def bits(a):
@@ -74,7 +74,7 @@ def bits(a):
 
 def check_error(h, t, exact, dtype):
     err = exact - _fr(h)
-    exp = np.copysign(dtype(0), h) if err == 0 else round_ties_zero(err, dtype)
+    exp = np.copysign(dtype(0), h) if err == 0 else rint_zero(err, dtype)
     assert bits(np.asarray(t)) == bits(np.asarray(exp)), (h, t, exact)
 
 
@@ -83,7 +83,7 @@ def check(name, x, y, dtype):
     h, t = ufunc(x, y)
     assert h.dtype == dtype and t.dtype == dtype
     exact = op(_fr(x), _fr(y))
-    exp_h = round_ties_zero(exact, dtype)
+    exp_h = rint_zero(exact, dtype)
     assert bits(np.asarray(h)) == bits(np.asarray(exp_h)), (name, x, y, h, exp_h)
     check_error(h, t, exact, dtype)
 
@@ -150,7 +150,7 @@ class TestAugmented:
                 if abs(exact) > 65519:  # overflow
                     continue
                 assert bits(np.asarray(hh)) == bits(
-                    np.asarray(round_ties_zero(exact, np.float16)))
+                    np.asarray(rint_zero(exact, np.float16)))
                 check_error(hh, tt, exact, np.float16)
 
     @pytest.mark.parametrize("name", sorted(OPS))

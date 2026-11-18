@@ -1414,7 +1414,7 @@ _augmented_multiply@c@(@type@ x, @type@ y, @type@ *h, @type@ *t)
  * #c = f, , l#
  */
 /**begin repeat1
- * #kind = round_ties_away, round_ties_zero#
+ * #kind = rint_away, rint_zero#
  * #CMP = >=, >#
  */
 static inline @type@
@@ -1535,7 +1535,7 @@ NPY_NO_EXPORT void
 #endif
 
 /**begin repeat1
- * #kind = round_ties_away, round_ties_zero#
+ * #kind = rint_away, rint_zero#
  */
 NPY_NO_EXPORT void
 @TYPE@_@kind@@SFX@(char **args, npy_intp const *dimensions, npy_intp const *steps, void *NPY_UNUSED(func))
@@ -1992,7 +1992,7 @@ HALF_fma(char **args, npy_intp const *dimensions, npy_intp const *steps, void *N
 }
 
 /**begin repeat
- * #kind = round_ties_away, round_ties_zero#
+ * #kind = rint_away, rint_zero#
  */
 NPY_NO_EXPORT void
 HALF_@kind@(char **args, npy_intp const *dimensions, npy_intp const *steps, void *NPY_UNUSED(func))

@@ -4438,7 +4438,7 @@ add_newdoc('numpy._core.umath', 'rint',
     ``rint`` is IEEE 754 roundToIntegralExact, like C ``rint``: it raises
     the inexact flag when the result differs from the input, which
     ``np.errstate(inexact=...)`` reports. `floor`, `ceil`, `trunc`,
-    `round_ties_away` and `round_ties_zero` do not. Vector code on some
+    `rint_away` and `rint_zero` do not. Vector code on some
     platforms (for example ARM) may not raise it.
 
     Examples
@@ -4955,7 +4955,7 @@ add_newdoc('numpy._core.umath', 'augmented_multiply',
 
     """)
 
-add_newdoc('numpy._core.umath', 'round_ties_away',
+add_newdoc('numpy._core.umath', 'rint_away',
     """
     Round to the nearest integer, with halfway cases rounded away from zero,
     element-wise.
@@ -4977,11 +4977,11 @@ add_newdoc('numpy._core.umath', 'round_ties_away',
 
     See Also
     --------
-    rint, trunc, ceil, floor, round_ties_away, round_ties_zero, round
+    rint, trunc, ceil, floor, rint_away, rint_zero, round
 
     Notes
     -----
-    ``round_ties_away(2.5)`` is 3.0 and ``round_ties_away(-2.5)`` is -3.0.
+    ``rint_away(2.5)`` is 3.0 and ``rint_away(-2.5)`` is -3.0.
     The sign of a zero result follows the sign of `x`, infinities are returned
     unchanged and a NaN input gives a NaN. Integer and boolean inputs are
     converted to floating point following the usual ufunc rules.
@@ -4989,19 +4989,19 @@ add_newdoc('numpy._core.umath', 'round_ties_away',
     Examples
     --------
     >>> import numpy as np
-    >>> np.round_ties_away([-2.5, -2.1, -0.5, 0.5, 2.1, 2.5, 2.6])
+    >>> np.rint_away([-2.5, -2.1, -0.5, 0.5, 2.1, 2.5, 2.6])
     array([-3., -2., -1.,  1.,  2.,  3.,  3.])
 
     """)
 
-add_newdoc('numpy._core.umath', 'round_ties_zero',
+add_newdoc('numpy._core.umath', 'rint_zero',
     """
     Round to the nearest integer, with halfway cases rounded toward zero, element-wise.
 
     This is the IEEE 754 ``roundTiesToZero`` rounding applied to an integral
     result. It is not one of the ``roundToIntegral`` operations of the
     standard (which uses ``roundTiesToZero`` only inside the ``augmented``
-    operations) and is provided as the counterpart of `round_ties_away`.
+    operations) and is provided as the counterpart of `rint_away`.
 
     Parameters
     ----------
@@ -5017,11 +5017,11 @@ add_newdoc('numpy._core.umath', 'round_ties_zero',
 
     See Also
     --------
-    rint, trunc, ceil, floor, round_ties_away, round_ties_zero, round
+    rint, trunc, ceil, floor, rint_away, rint_zero, round
 
     Notes
     -----
-    ``round_ties_zero(2.5)`` is 2.0 and ``round_ties_zero(2.6)`` is 3.0, unlike `trunc`.
+    ``rint_zero(2.5)`` is 2.0 and ``rint_zero(2.6)`` is 3.0, unlike `trunc`.
     The sign of a zero result follows the sign of `x`, infinities are returned
     unchanged and a NaN input gives a NaN. Integer and boolean inputs are
     converted to floating point following the usual ufunc rules.
@@ -5029,7 +5029,7 @@ add_newdoc('numpy._core.umath', 'round_ties_zero',
     Examples
     --------
     >>> import numpy as np
-    >>> np.round_ties_zero([-2.5, -2.1, -0.5, 0.5, 2.1, 2.5, 2.6])
+    >>> np.rint_zero([-2.5, -2.1, -0.5, 0.5, 2.1, 2.5, 2.6])
     array([-2., -2., -0.,  0.,  2.,  2.,  3.])
 
     """)
