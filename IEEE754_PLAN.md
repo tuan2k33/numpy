@@ -190,6 +190,9 @@ Toàn bộ nằm trên một branch `ieee754` (gộp từ `feat/fma`, `feat/roun
 | `ieee_remainder`, `logb` | xong, 13 test mới (`test_ieee_remainder_logb.py`); gọi `remainder`/`logb` của libm (thêm vào `mandatory_math_funcs`) |
 | `augmented_*` theo đúng 754-2019 mục 9.5 | xong: đuôi bằng 0 mang dấu của `h`, điểm giữa trên `max` giữ `max` không bật overflow, tích underflow tính chính xác qua định trị; đối chiếu mô hình `Fraction` và ca test của `fp-ieee` (61 test) |
 | `np.ma.round(mode=)`, stub chính xác cho `fma`/`augmented_*`, reveal test mypy | xong |
+| so sánh signaling (`signaling_less`... 6 hàm) | xong, bật invalid với mọi NaN |
+| `get_payload`, `set_payload`, `set_payload_signaling` | xong cho e, f, d (58 test cùng nhóm trên) |
+| cờ inexact trong `errstate` + `rint` là roundToIntegralExact | xong (59 test, `test_inexact_flag.py`); `floor`/`ceil`/`trunc` SIMD x86 thôi bật inexact |
 
 Toàn bộ suite đỗ 50612, 0 lỗi.
 
@@ -205,7 +208,7 @@ Toàn bộ suite đỗ 50612, 0 lỗi.
 - Nguồn đối chiếu: mô hình tham chiếu của thư viện Haskell `fp-ieee` (viết theo văn bản chuẩn) và các ca test của nó; chưa đọc trực tiếp văn bản IEEE 754-2019.
 
 ### Còn lại trong ma trận mục 1
-So sánh signaling, `roundToIntegralExact`. `longdouble` (để sau): code có cho mọi định dạng, chỉ x86 80-bit được chạy thử; định dạng khác (quad, double-double) và phần cứng khác chưa kiểm.
+Không còn hàm nào trong ma trận. `longdouble` (để sau): code có cho mọi định dạng, chỉ x86 80-bit được chạy thử; định dạng khác (quad, double-double) và phần cứng khác chưa kiểm.
 
 ### min/max ±0 và `*_magnitude*` (2026-11-18)
 - Đây là đổi hành vi duy nhất của mục 2: `minimum(+0, -0)` và `maximum(-0, +0)` nay cố định theo thứ tự `-0 < +0`, không còn phụ thuộc thứ tự tham số hay đường tính. Cần release note `compatibility` khi có số PR.
@@ -217,3 +220,9 @@ So sánh signaling, `roundToIntegralExact`. `longdouble` (để sau): code có c
 - `longdouble`: đọc bit qua `npy_math_private.h` cho x86 80-bit và IEEE quad; `longdouble == double` dùng đường double; double-double (PowerPC) dùng double đứng đầu, rồi double sau cho `total_order`. Chỉ x86 80-bit được chạy thử.
 - Bit quiet của NaN là bit cao nhất của phần định trị (x86, ARM, RISC-V, POWER). MIPS cũ (trước NaN2008) ngược lại, không hỗ trợ.
 - `total_order` chưa dùng làm khoá sắp xếp (`np.sort(kind=...)`); thứ tự giữa các NaN cùng dấu và cùng loại theo payload (chuẩn để tuỳ cài đặt).
+
+### Cờ inexact (2026-11-18)
+- `np.errstate(inexact=...)`, `np.seterr(inexact=...)`, `np.geterr()['inexact']`; mặc định `'ignore'`, `all=` không gồm nó (gần như mọi phép đều inexact). Cờ phần cứng chỉ được xoá và đọc khi bật, nên mặc định không tốn gì.
+- `geterr()` có thêm khoá `'inexact'`: là thay đổi thấy được (doctest, code so sánh dict); đã sửa doctest và `TestSeterr::test_default`.
+- Chỉ phép ufunc trên mảng báo inexact; số học trên scalar numpy (`scalarmath.c.src`) chưa.
+- `np.rint` (và `np.round(mode='ties_even')`) là roundToIntegralExact, bật inexact như C `rint`. SIMD ARM (`frintn`) không bật cờ: chưa đảm bảo trên ARM. `round_ties_*` của `longdouble` còn bật inexact (để sau cùng longdouble).
