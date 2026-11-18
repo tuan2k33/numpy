@@ -1,6 +1,6 @@
 # Kế hoạch: `np.round` đủ chế độ làm tròn IEEE 754
 
-Branch: `feat/round-ieee-modes`, tách từ `fix/round-float16` (đã rebase lên upstream f7fdace610; sửa tràn float16 trong `np.round`, PR #32916). Xếp chồng lên `feat/fma` (cùng sửa `generate_umath.py`, `loops.h.src` và các danh sách xuất tên).
+Branch: `ieee754` (gộp từ `feat/round-ieee-modes` và `feat/fma`, đã xoá). Chứa bản rebase của 2 commit sửa tràn float16 trong `np.round` (PR #32916, branch `fix/round-float16` đang open, giữ riêng).
 
 ## 0. Quyết định đã chốt
 
@@ -126,4 +126,4 @@ r = t + copysign(1, x) * (d >= 0.5)  # t + 1 chính xác khi |t| < 2^53
 | `fix/round-float16` | nền của branch này; PR #32916 |
 | `recover/fused-round-exact` | giữ làm tài liệu |
 
-Ghi chú: `np.fma` (công khai) **không** được `np.round` dùng; làm ở branch `feat/fma` ([IEEE754_PLAN.md](IEEE754_PLAN.md) mục 8).
+Ghi chú: `np.fma` (công khai) **không** được `np.round` dùng; làm ở branch `ieee754` ([IEEE754_PLAN.md](IEEE754_PLAN.md) mục 8).

@@ -176,13 +176,21 @@ Công khai, một ufunc duy nhất; không có biến thể `fms`/`fnma` (đổi
 
 Decimal (754-2008) đã bỏ khỏi phạm vi. Phạm vi còn lại: binary float, các phép 2019 (`augmented*`, `minimum`/`maximum`...), làm tròn.
 
-| Việc | Branch | Trạng thái |
-|---|---|---|
-| `np.fma` công khai, SIMD fused cho AVX2+FMA3 và ASIMD, fallback libm | `feat/fma` (2 commit) | xong, test và toàn bộ suite đỗ |
-| `round_ties_away`, `round_ties_zero`, `np.round(mode=)` | `feat/round-ieee-modes` (xếp chồng lên `feat/fma`) | xong, 195 test mới |
-| `augmented_add`, `augmented_subtract`, `augmented_multiply` | `feat/augmented` (xếp chồng lên hai branch trên) | xong, 24 test mới |
+Toàn bộ nằm trên một branch `ieee754` (gộp từ `feat/fma`, `feat/round-ieee-modes`, `feat/augmented`, `plan/ieee754`, các branch này đã xoá 2026-11-18). `fix/round-float16` (PR #32916, đang open) giữ riêng; `ieee754` chứa bản rebase của 2 commit PR đó, PR merge thì bỏ trùng khi rebase. Chưa push gì.
 
-Các branch chồng nhau (`feat/fma` → `feat/round-ieee-modes` → `feat/augmented`) vì cùng sửa `generate_umath.py`, `loops.h.src`, `loops.c.src` và các danh sách xuất tên. Khi đề xuất lên upstream nên gửi theo thứ tự đó. Chưa push gì.
+| Việc | Trạng thái |
+|---|---|
+| `np.fma` công khai, SIMD fused cho AVX2+FMA3 và ASIMD, fallback libm | xong, 136 test |
+| `round_ties_away`, `round_ties_zero`, `np.round(mode=)` | xong, 195 test mới |
+| `augmented_add`, `augmented_subtract`, `augmented_multiply` | xong, 24 test mới |
+
+Toàn bộ suite đỗ 50612, 0 lỗi.
+
+### Vì sao `np.round` không dùng fma
+- `decimals=0` (mọi chế độ): là `rint`/`trunc`/... trên chính `x`, không có phép nhân nào để gộp, nên fma không có chỗ dùng.
+- `decimals != 0`: giữ nguyên lõi `rint(x * 10^d) / 10^d`. Lúc đầu có nhánh `exp/round-fma-simd` dùng fma để đo sai số của `x * p` rồi sửa điểm giữa (`2.675`, `6.35`...), nhưng đã quyết bỏ: đó là hiệu chỉnh hành vi, không phải chuẩn hoá chế độ làm tròn, và làm tròn "theo số thập phân được viết" thuộc về kiểu thập phân (đã bỏ). Vì vậy `2.675 -> 2.68`, `6.35 -> 6.4` giữ nguyên.
+- fma công khai là `np.fma`, và `augmented_multiply` dùng fma để lấy sai số của tích; `np.round` thì không.
+- Nếu sau này muốn: thêm tuỳ chọn riêng (không đổi mặc định) dùng `np.fma` để làm tròn đúng theo giá trị nhị phân chính xác của `x * p`.
 
 ### `augmented_*` (đã cài)
 - Trả về `(h, t)`: `h` là kết quả chính xác làm tròn về số gần nhất, hoà thì về phía số 0 (`roundTiesToZero`); `t = x op y - h` chính xác. Chỉ khác phép thường khi kết quả chính xác nằm đúng giữa hai số liền kề và ties-even chọn số có độ lớn lớn hơn.
