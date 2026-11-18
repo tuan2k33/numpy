@@ -359,10 +359,8 @@ NPY_CPU_DISPATCH_DECLARE(NPY_NO_EXPORT void @TYPE@_fma, (
  * #kind = rint_away, rint_zero, signaling_less, signaling_less_equal,
  *         signaling_greater, signaling_greater_equal, signaling_equal,
  *         signaling_not_equal, get_payload, set_payload, set_payload_signaling,
- *         ieee_remainder, logb, total_order, total_order_mag, isnormal,
- *         issubnormal, issignaling, maximum_magnitude, minimum_magnitude,
- *         maximum_magnitude_number, minimum_magnitude_number, augmented_add,
- *         augmented_subtract, augmented_multiply#
+ *         total_order, total_order_mag, isnormal, issubnormal, issignaling,
+ *         augmented_add, augmented_subtract, augmented_multiply#
  */
 NPY_CPU_DISPATCH_DECLARE(NPY_NO_EXPORT void @TYPE@_@kind@, (
     char **args, npy_intp const *dimensions, npy_intp const *steps, void *NPY_UNUSED(func)
@@ -468,10 +466,8 @@ NPY_NO_EXPORT void
  * #kind = rint_away, rint_zero, signaling_less, signaling_less_equal,
  *         signaling_greater, signaling_greater_equal, signaling_equal,
  *         signaling_not_equal, get_payload, set_payload, set_payload_signaling,
- *         ieee_remainder, logb, total_order, total_order_mag, isnormal,
- *         issubnormal, issignaling, maximum_magnitude, minimum_magnitude,
- *         maximum_magnitude_number, minimum_magnitude_number, augmented_add,
- *         augmented_subtract, augmented_multiply#
+ *         total_order, total_order_mag, isnormal, issubnormal, issignaling,
+ *         augmented_add, augmented_subtract, augmented_multiply#
  */
 #if @fd@
 NPY_NO_EXPORT void

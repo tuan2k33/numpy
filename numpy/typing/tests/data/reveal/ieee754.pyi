@@ -23,15 +23,9 @@ assert_type(np.augmented_add(f8, f8), tuple[np.float64, np.float64])
 assert_type(np.augmented_multiply(AR_f4, AR_f4),
             tuple[npt.NDArray[np.float32], npt.NDArray[np.float32]])
 
-assert_type(np.maximum_magnitude(AR_f8, AR_f8), npt.NDArray[np.float64])
-assert_type(np.minimum_magnitude_number(f4, f4), np.float32)
-
 assert_type(np.isnormal(AR_f8), npt.NDArray[np.bool])
 assert_type(np.issubnormal(f2), np.bool)
 assert_type(np.issignaling(f8), np.bool)
 assert_type(np.total_order(AR_f8, AR_f8), npt.NDArray[np.bool])
 assert_type(np.total_order_mag(f8, f8), np.bool)
 
-assert_type(np.ieee_remainder(AR_f8, 2.0), npt.NDArray[np.float64])
-assert_type(np.logb(AR_f4), npt.NDArray[np.float32])
-assert_type(np.logb(f8), np.float64)

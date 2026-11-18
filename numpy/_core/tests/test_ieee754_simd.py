@@ -5,14 +5,12 @@ import pytest
 import numpy as np
 from numpy.testing import IS_WASM
 
-UNARY = ["rint_away", "rint_zero", "logb", "get_payload", "set_payload",
+UNARY = ["rint_away", "rint_zero", "get_payload", "set_payload",
          "set_payload_signaling", "isnormal", "issubnormal", "issignaling"]
-BINARY = ["maximum_magnitude", "minimum_magnitude", "maximum_magnitude_number",
-          "minimum_magnitude_number", "total_order", "total_order_mag",
-          "signaling_less", "signaling_less_equal", "signaling_greater",
-          "signaling_greater_equal", "signaling_equal", "signaling_not_equal",
-          "ieee_remainder", "augmented_add", "augmented_subtract",
-          "augmented_multiply"]
+BINARY = ["total_order", "total_order_mag", "signaling_less",
+          "signaling_less_equal", "signaling_greater", "signaling_greater_equal",
+          "signaling_equal", "signaling_not_equal", "augmented_add",
+          "augmented_subtract", "augmented_multiply"]
 UINT = {np.float32: np.uint32, np.float64: np.uint64}
 FLAGS = ("divide", "over", "under", "invalid", "inexact")
 
@@ -69,11 +67,7 @@ def test_vector_matches_scalar(name, dtype):
     n = 1037
     args = [sample(dtype, 2 * n, rng, payload="payload" in name)]
     if name in BINARY:
-        y = sample(dtype, 2 * n, rng)
-        if name == "ieee_remainder":
-            y = np.where(rng.random(2 * n) < 0.5,
-                         (rng.standard_normal(2 * n) * 7).astype(dtype), y)
-        args.append(y)
+        args.append(sample(dtype, 2 * n, rng))
     contig = [a[::2].copy() for a in args]
     strided = [a[::2] for a in args]
     for rc, rs in zip(call(func, contig), call(func, strided)):

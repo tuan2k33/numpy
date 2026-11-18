@@ -18,7 +18,6 @@ Trigonometric functions
    arctan
    atan
    hypot
-   ieee_remainder
    arctan2
    atan2
    degrees
@@ -92,7 +91,6 @@ Exponents and logarithms
    log1p
    logaddexp
    logaddexp2
-   logb
 
 Other special functions
 -----------------------
@@ -167,16 +165,12 @@ Extrema finding
    :toctree: generated/
 
    maximum
-   maximum_magnitude
-   maximum_magnitude_number
    max
    amax
    fmax
    nanmax
    
    minimum
-   minimum_magnitude
-   minimum_magnitude_number
    min
    amin
    fmin

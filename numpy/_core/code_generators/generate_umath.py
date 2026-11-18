@@ -1119,18 +1119,6 @@ defdict = {
           TD(flts, out='?', dispatch=[('loops_ieee754', 'fd')]),
           no_float_errors=True,
           ),
-'ieee_remainder':
-    Ufunc(2, 1, None,
-          docstrings.get('numpy._core.umath.ieee_remainder'),
-          None,
-          TD(flts, dispatch=[('loops_ieee754', 'fd')]),
-          ),
-'logb':
-    Ufunc(1, 1, None,
-          docstrings.get('numpy._core.umath.logb'),
-          None,
-          TD(flts, dispatch=[('loops_ieee754', 'fd')]),
-          ),
 'signaling_equal':
     Ufunc(2, 1, None,
           docstrings.get('numpy._core.umath.signaling_equal'),
@@ -1233,30 +1221,6 @@ defdict = {
           docstrings.get('numpy._core.umath.nextafter'),
           None,
           TD(flts),
-          ),
-'maximum_magnitude':
-    Ufunc(2, 1, ReorderableNone,
-          docstrings.get('numpy._core.umath.maximum_magnitude'),
-          None,
-          TD(flts, dispatch=[('loops_ieee754', 'fd')]),
-          ),
-'maximum_magnitude_number':
-    Ufunc(2, 1, ReorderableNone,
-          docstrings.get('numpy._core.umath.maximum_magnitude_number'),
-          None,
-          TD(flts, dispatch=[('loops_ieee754', 'fd')]),
-          ),
-'minimum_magnitude':
-    Ufunc(2, 1, ReorderableNone,
-          docstrings.get('numpy._core.umath.minimum_magnitude'),
-          None,
-          TD(flts, dispatch=[('loops_ieee754', 'fd')]),
-          ),
-'minimum_magnitude_number':
-    Ufunc(2, 1, ReorderableNone,
-          docstrings.get('numpy._core.umath.minimum_magnitude_number'),
-          None,
-          TD(flts, dispatch=[('loops_ieee754', 'fd')]),
           ),
 'fma':
     Ufunc(3, 1, None,

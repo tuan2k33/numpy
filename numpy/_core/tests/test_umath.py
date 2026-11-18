@@ -1943,7 +1943,7 @@ class TestSpecialFloats:
         np.arccosh,
     ]
     BYZERO_ERR = [
-        np.log, np.log2, np.log10, np.reciprocal, np.arccosh, np.logb
+        np.log, np.log2, np.log10, np.reciprocal, np.arccosh
     ]
 
     @pytest.mark.parametrize("ufunc", UFUNCS_UNARY_FP)
