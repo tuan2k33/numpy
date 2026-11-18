@@ -52,6 +52,7 @@ __all__ = [
     'expm1', 'fabs', 'floor', 'floor_divide', 'float_power', 'fma', 'fmax', 'fmin',
     'fmod', 'frexp', 'frompyfunc', 'gcd', 'greater', 'greater_equal',
     'heaviside', 'hypot', 'invert', 'isfinite', 'isinf', 'isnan', 'isnat',
+    'isnormal', 'issignaling', 'issubnormal',
     'lcm', 'ldexp', 'left_shift', 'less', 'less_equal', 'log', 'log10',
     'log1p', 'log2', 'logaddexp', 'logaddexp2', 'logical_and', 'logical_not',
     'logical_or', 'logical_xor', 'matmul', 'matvec', 'maximum', 'maximum_magnitude', 'maximum_magnitude_number',

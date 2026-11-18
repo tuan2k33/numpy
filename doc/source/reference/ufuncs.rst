@@ -434,6 +434,9 @@ single operation.
     isinf
     isnan
     isnat
+    isnormal
+    issignaling
+    issubnormal
     fabs
     signbit
     copysign

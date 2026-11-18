@@ -1849,6 +1849,120 @@ add_newdoc('numpy._core.umath', 'isnan',
 
     """)
 
+add_newdoc('numpy._core.umath', 'isnormal',
+    """
+    Test element-wise for normal numbers (IEEE 754 isNormal).
+
+    The class is read from the bits of `x`, so no floating-point exception is
+    raised, not even for a signaling NaN. Integer input is converted to float
+    first.
+
+    Parameters
+    ----------
+    x : array_like
+        Input values.
+    $PARAMS
+
+    Returns
+    -------
+    y : ndarray or bool
+        True where `x` is finite, nonzero and not subnormal, False otherwise.
+        $OUT_SCALAR_1
+
+    See Also
+    --------
+    issubnormal, isfinite, isinf, isnan
+
+    Notes
+    -----
+    For ``longdouble`` in IBM double-double format the class of the leading
+    double is returned.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> np.isnormal([1.0, 0.0, 5e-324, np.inf, np.nan])
+    array([ True, False, False, False, False])
+
+    """)
+
+add_newdoc('numpy._core.umath', 'issubnormal',
+    """
+    Test element-wise for subnormal numbers (IEEE 754 isSubnormal).
+
+    The class is read from the bits of `x`, so no floating-point exception is
+    raised, not even for a signaling NaN. Integer input is converted to float
+    first.
+
+    Parameters
+    ----------
+    x : array_like
+        Input values.
+    $PARAMS
+
+    Returns
+    -------
+    y : ndarray or bool
+        True where `x` is nonzero and smaller in magnitude than the smallest normal
+        number of its type, False otherwise.
+        $OUT_SCALAR_1
+
+    See Also
+    --------
+    isnormal, finfo
+
+    Notes
+    -----
+    For ``longdouble`` in IBM double-double format the class of the leading
+    double is returned.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> np.issubnormal([1.0, 0.0, 5e-324, -1e-310, np.nan])
+    array([False, False,  True,  True, False])
+
+    """)
+
+add_newdoc('numpy._core.umath', 'issignaling',
+    """
+    Test element-wise for signaling NaNs (IEEE 754 isSignaling).
+
+    The class is read from the bits of `x`, so no floating-point exception is
+    raised, not even for a signaling NaN. Integer input is converted to float
+    first.
+
+    Parameters
+    ----------
+    x : array_like
+        Input values.
+    $PARAMS
+
+    Returns
+    -------
+    y : ndarray or bool
+        True where `x` is a signaling NaN, False otherwise. Quiet NaNs, such as
+        `numpy.nan`, give False.
+        $OUT_SCALAR_1
+
+    See Also
+    --------
+    isnan
+
+    Notes
+    -----
+    For ``longdouble`` in IBM double-double format the class of the leading
+    double is returned.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> snan = np.array(0x7FF0000000000001, dtype=np.uint64).view(np.float64)
+    >>> np.issignaling([np.nan, snan, 1.0])
+    array([False,  True, False])
+
+    """)
+
 add_newdoc('numpy._core.umath', 'isnat',
     """
     Test element-wise for NaT (not a time) and return result as a boolean array.

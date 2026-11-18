@@ -20,6 +20,9 @@ Array contents
    isinf
    isnan
    isnat
+   isnormal
+   issignaling
+   issubnormal
    isneginf
    isposinf
 

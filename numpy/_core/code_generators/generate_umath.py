@@ -1084,6 +1084,27 @@ defdict = {
           ]),
           no_float_errors=True,
           ),
+'isnormal':
+    Ufunc(1, 1, None,
+          docstrings.get('numpy._core.umath.isnormal'),
+          None,
+          TD(flts, out='?'),
+          no_float_errors=True,
+          ),
+'issignaling':
+    Ufunc(1, 1, None,
+          docstrings.get('numpy._core.umath.issignaling'),
+          None,
+          TD(flts, out='?'),
+          no_float_errors=True,
+          ),
+'issubnormal':
+    Ufunc(1, 1, None,
+          docstrings.get('numpy._core.umath.issubnormal'),
+          None,
+          TD(flts, out='?'),
+          no_float_errors=True,
+          ),
 'isnat':
     Ufunc(1, 1, None,
           docstrings.get('numpy._core.umath.isnat'),

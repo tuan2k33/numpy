@@ -16,6 +16,7 @@
 #include "loops_utils.h"
 #include "gil_utils.h"
 #include "npy_extint128.h"
+#include "npy_math_private.h"
 
 #include "npy_pycompat.h"
 
@@ -1978,6 +1979,83 @@ _half_@name@(npy_half a, npy_half b)
     }
     return @CMP@(a, b) ? a : b;
 }
+/**end repeat**/
+
+/*
+ * IEEE 754 isNormal, isSubnormal and isSignaling. The class is read from the
+ * bits, so a signaling NaN input does not raise the invalid flag.
+ */
+enum { _FPC_ZERO, _FPC_SUBNORMAL, _FPC_NORMAL, _FPC_INF, _FPC_QNAN, _FPC_SNAN };
+
+#define _FPC(e, emax, nonzero, quiet) \
+    ((e) == 0 ? ((nonzero) ? _FPC_SUBNORMAL : _FPC_ZERO) : \
+     (e) != (emax) ? _FPC_NORMAL : \
+     !(nonzero) ? _FPC_INF : (quiet) ? _FPC_QNAN : _FPC_SNAN)
+
+static inline int
+_fpclass_HALF(const char *p)
+{
+    npy_uint16 u;
+    memcpy(&u, p, sizeof(u));
+    return _FPC((u >> 10) & 0x1f, 0x1f, u & 0x3ff, u & 0x200);
+}
+
+static inline int
+_fpclass_FLOAT(const char *p)
+{
+    npy_uint32 u;
+    memcpy(&u, p, sizeof(u));
+    return _FPC((u >> 23) & 0xff, 0xff, u & 0x7fffff, u & 0x400000);
+}
+
+static inline int
+_fpclass_DOUBLE(const char *p)
+{
+    npy_uint64 u;
+    memcpy(&u, p, sizeof(u));
+    return _FPC((int)((u >> 52) & 0x7ff), 0x7ff, u & 0xfffffffffffffULL,
+                u & 0x8000000000000ULL);
+}
+
+#if NPY_SIZEOF_LONGDOUBLE == NPY_SIZEOF_DOUBLE || \
+    defined(HAVE_LDOUBLE_IBM_DOUBLE_DOUBLE_LE) || \
+    defined(HAVE_LDOUBLE_IBM_DOUBLE_DOUBLE_BE)
+/* double, or double-double whose leading (high) part is a double */
+#define _fpclass_LONGDOUBLE _fpclass_DOUBLE
+#else
+static inline int
+_fpclass_LONGDOUBLE(const char *p)
+{
+    union IEEEl2bitsrep u;
+    memcpy(&u.e, p, sizeof(npy_longdouble));
+    const int e = (int)GET_LDOUBLE_EXP(u);
+    const npy_uint64 hi = (npy_uint64)GET_LDOUBLE_MANH(u);
+    const npy_uint64 lo = (npy_uint64)GET_LDOUBLE_MANL(u);
+#if defined(HAVE_LDOUBLE_IEEE_QUAD_LE) || defined(HAVE_LDOUBLE_IEEE_QUAD_BE)
+    return _FPC(e, 0x7fff, hi | lo, hi & ((npy_uint64)1 << 47));
+#else
+    /* 80-bit extended: bit 31 of the high word is the explicit integer bit */
+    return _FPC(e, 0x7fff, (hi & 0x7fffffff) | lo, hi & 0x40000000);
+#endif
+}
+#endif
+#undef _FPC
+
+/**begin repeat
+ * #TYPE = HALF, FLOAT, DOUBLE, LONGDOUBLE#
+ */
+/**begin repeat1
+ * #kind = isnormal, issubnormal, issignaling#
+ * #cls = _FPC_NORMAL, _FPC_SUBNORMAL, _FPC_SNAN#
+ */
+NPY_NO_EXPORT void
+@TYPE@_@kind@(char **args, npy_intp const *dimensions, npy_intp const *steps, void *NPY_UNUSED(func))
+{
+    UNARY_LOOP {
+        *(npy_bool *)op1 = _fpclass_@TYPE@(ip1) == @cls@;
+    }
+}
+/**end repeat1**/
 /**end repeat**/
 
 /*
