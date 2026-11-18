@@ -583,6 +583,7 @@ npy_clongdouble npy_catanhl(npy_clongdouble z);
 #define NPY_FPE_OVERFLOW      2
 #define NPY_FPE_UNDERFLOW     4
 #define NPY_FPE_INVALID       8
+#define NPY_FPE_INEXACT       16
 
 int npy_clear_floatstatus_barrier(char*);
 int npy_get_floatstatus_barrier(char*);
@@ -599,6 +600,11 @@ void npy_set_floatstatus_divbyzero(void);
 void npy_set_floatstatus_overflow(void);
 void npy_set_floatstatus_underflow(void);
 void npy_set_floatstatus_invalid(void);
+
+/* the inexact flag is tested, cleared and raised only on request */
+int npy_get_floatstatus_inexact(char*);
+void npy_clear_floatstatus_inexact(void);
+void npy_set_floatstatus_inexact(void);
 
 #ifdef __cplusplus
 }

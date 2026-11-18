@@ -1017,7 +1017,7 @@ try_trivial_single_output_loop(PyArrayMethod_Context *context,
     }
 
     if (!(flags & NPY_METH_NO_FLOATINGPOINT_ERRORS)) {
-        npy_clear_floatstatus_barrier((char *)context);
+        npy_clear_ufunc_fperr(errormask, (char *)context);
     }
     if (!(flags & NPY_METH_REQUIRES_PYAPI)) {
         NPY_BEGIN_THREADS_THRESHOLDED(count);
@@ -1205,7 +1205,7 @@ execute_ufunc_loop(PyArrayMethod_Context *context, int masked,
     flags = PyArrayMethod_COMBINED_FLAGS(flags, NpyIter_GetTransferFlags(iter));
 
     if (!(flags & NPY_METH_NO_FLOATINGPOINT_ERRORS)) {
-        npy_clear_floatstatus_barrier((char *)context);
+        npy_clear_ufunc_fperr(errormask, (char *)context);
     }
     if (!(flags & NPY_METH_REQUIRES_PYAPI)) {
         NPY_BEGIN_THREADS_THRESHOLDED(full_size);
@@ -2158,7 +2158,7 @@ PyUFunc_GeneralizedFunctionInternal(PyUFuncObject *ufunc,
 
     if (!(flags & NPY_METH_NO_FLOATINGPOINT_ERRORS)) {
         /* Start with the floating-point exception flags cleared */
-        npy_clear_floatstatus_barrier((char*)&iter);
+        npy_clear_ufunc_fperr(errormask, (char*)&iter);
     }
 
     NPY_UF_DBG_PRINT("Executing inner loop\n");
@@ -2914,7 +2914,7 @@ try_reduce_contiguous(
         }
         int needs_fperr = !(flags & NPY_METH_NO_FLOATINGPOINT_ERRORS);
         if (needs_fperr) {
-            npy_clear_floatstatus_barrier((char *)context);
+            npy_clear_ufunc_fperr(errormask, (char *)context);
         }
         if (!(flags & NPY_METH_REQUIRES_PYAPI)) {
             NPY_BEGIN_THREADS_THRESHOLDED(count);
@@ -3324,7 +3324,7 @@ PyUFunc_Accumulate(PyUFuncObject *ufunc, PyArrayObject *arr,
     int needs_api = (flags & NPY_METH_REQUIRES_PYAPI) != 0;
     if (!(flags & NPY_METH_NO_FLOATINGPOINT_ERRORS)) {
         /* Start with the floating-point exception flags cleared */
-        npy_clear_floatstatus_barrier((char*)&iter);
+        npy_clear_ufunc_fperr(errormask, (char*)&iter);
     }
 
     /*
@@ -3835,7 +3835,7 @@ PyUFunc_Reduceat(PyUFuncObject *ufunc, PyArrayObject *arr, PyArrayObject *ind,
     int needs_api = (flags & NPY_METH_REQUIRES_PYAPI) != 0;
     if (!(flags & NPY_METH_NO_FLOATINGPOINT_ERRORS)) {
         /* Start with the floating-point exception flags cleared */
-        npy_clear_floatstatus_barrier((char*)&iter);
+        npy_clear_ufunc_fperr(errormask, (char*)&iter);
     }
 
     /*
@@ -6351,7 +6351,10 @@ trivial_at_loop(PyArrayMethodObject *ufuncimpl, NPY_ARRAYMETHOD_FLAGS flags,
     }
 
     if (!(flags & NPY_METH_NO_FLOATINGPOINT_ERRORS)) {
-        npy_clear_floatstatus_barrier((char *)context);
+        if (_get_bufsize_errmask(&buffersize, &errormask) < 0) {
+            return -1;
+        }
+        npy_clear_ufunc_fperr(errormask, (char *)context);
     }
 
     do {
@@ -6404,7 +6407,7 @@ ufunc_at__fast_iter(PyUFuncObject *ufunc, NPY_ARRAYMETHOD_FLAGS flags,
     int needs_api = (flags & NPY_METH_REQUIRES_PYAPI) != 0;
     if (!(flags & NPY_METH_NO_FLOATINGPOINT_ERRORS)) {
         /* Start with the floating-point exception flags cleared */
-        npy_clear_floatstatus_barrier((char*)&iter);
+        npy_clear_ufunc_fperr(errormask, (char*)&iter);
     }
 
     if (!needs_api) {
@@ -6554,7 +6557,7 @@ ufunc_at__slow_iter(PyUFuncObject *ufunc, NPY_ARRAYMETHOD_FLAGS flags,
     int needs_api = (flags & NPY_METH_REQUIRES_PYAPI) != 0;
     if (!(flags & NPY_METH_NO_FLOATINGPOINT_ERRORS)) {
         /* Start with the floating-point exception flags cleared */
-        npy_clear_floatstatus_barrier((char*)&iter);
+        npy_clear_ufunc_fperr(errormask, (char*)&iter);
     }
 
     npy_intp strides[3] = {0, 0, 0};

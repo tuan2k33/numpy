@@ -22,6 +22,7 @@ class _ErrDict(TypedDict):
     over: _ErrKind
     under: _ErrKind
     invalid: _ErrKind
+    inexact: _ErrKind
 
 ###
 
@@ -30,7 +31,9 @@ class _unspecified: ...
 _Unspecified: Final[_unspecified]
 
 class errstate:
-    __slots__ = "_all", "_call", "_divide", "_invalid", "_over", "_token", "_under"
+    __slots__ = (
+        "_all", "_call", "_divide", "_inexact", "_invalid", "_over", "_token", "_under"
+    )
 
     def __init__(
         self,
@@ -42,6 +45,7 @@ class errstate:
         over: _ErrKind | None = None,
         under: _ErrKind | None = None,
         invalid: _ErrKind | None = None,
+        inexact: _ErrKind | None = None,
     ) -> None: ...
     def __call__[FuncT: Callable[..., object]](self, /, func: FuncT) -> FuncT: ...
     def __enter__(self) -> None: ...
@@ -59,6 +63,8 @@ def seterr(
     over: _ErrKind | None = None,
     under: _ErrKind | None = None,
     invalid: _ErrKind | None = None,
+    *,
+    inexact: _ErrKind | None = None,
 ) -> _ErrDict: ...
 def geterr() -> _ErrDict: ...
 def setbufsize(size: int) -> int: ...

@@ -946,7 +946,8 @@ class TestSeterr:
                      {'divide': 'warn',
                           'invalid': 'warn',
                           'over': 'warn',
-                          'under': 'ignore'}
+                          'under': 'ignore',
+                          'inexact': 'ignore'}
                      )
 
     def test_set(self):

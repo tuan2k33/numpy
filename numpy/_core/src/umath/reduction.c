@@ -439,7 +439,7 @@ PyUFunc_ReduceWrapper(PyArrayMethod_Context *context,
     int needs_api = (flags & NPY_METH_REQUIRES_PYAPI) != 0;
     if (!(flags & NPY_METH_NO_FLOATINGPOINT_ERRORS)) {
         /* Start with the floating-point exception flags cleared */
-        npy_clear_floatstatus_barrier((char*)&iter);
+        npy_clear_ufunc_fperr(errormask, (char*)&iter);
     }
 
     /*

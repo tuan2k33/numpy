@@ -2,6 +2,7 @@
 #define _NPY_PRIVATE__EXTOBJ_H_
 
 #include <numpy/ndarraytypes.h>  /* for NPY_NO_EXPORT */
+#include <numpy/npy_math.h>
 
 
 /*
@@ -25,6 +26,22 @@ static inline void
 npy_extobj_clear(npy_extobj *extobj)
 {
     Py_XDECREF(extobj->pyfunc);
+}
+
+#define UFUNC_SHIFT_INEXACT 12
+#define UFUNC_MASK_INEXACT (0x07 << UFUNC_SHIFT_INEXACT)
+
+/*
+ * Clear the floating-point flags before a loop. The inexact flag is set by
+ * nearly every operation, so it is cleared only when its errstate asks.
+ */
+static inline void
+npy_clear_ufunc_fperr(int errmask, char *param)
+{
+    npy_clear_floatstatus_barrier(param);
+    if (errmask & UFUNC_MASK_INEXACT) {
+        npy_clear_floatstatus_inexact();
+    }
 }
 
 NPY_NO_EXPORT int

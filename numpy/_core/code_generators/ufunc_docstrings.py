@@ -4435,6 +4435,12 @@ add_newdoc('numpy._core.umath', 'rint',
     rounds to the nearest even value. Thus 1.5 and 2.5 round to 2.0,
     -0.5 and 0.5 round to 0.0, etc.
 
+    ``rint`` is IEEE 754 roundToIntegralExact, like C ``rint``: it raises
+    the inexact flag when the result differs from the input, which
+    ``np.errstate(inexact=...)`` reports. `floor`, `ceil`, `trunc`,
+    `round_ties_away` and `round_ties_zero` do not. Vector code on some
+    platforms (for example ARM) may not raise it.
+
     Examples
     --------
     >>> import numpy as np

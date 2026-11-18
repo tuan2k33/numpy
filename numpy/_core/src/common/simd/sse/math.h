@@ -313,8 +313,8 @@ NPY_FINLINE npyv_f64 npyv_rint_f64(npyv_f64 a)
 }
 // ceil
 #ifdef NPY_HAVE_SSE41
-    #define npyv_ceil_f32 _mm_ceil_ps
-    #define npyv_ceil_f64 _mm_ceil_pd
+    #define npyv_ceil_f32(A) _mm_round_ps(A, _MM_FROUND_TO_POS_INF | _MM_FROUND_NO_EXC)
+    #define npyv_ceil_f64(A) _mm_round_pd(A, _MM_FROUND_TO_POS_INF | _MM_FROUND_NO_EXC)
 #else
     NPY_FINLINE npyv_f32 npyv_ceil_f32(npyv_f32 a)
     {
@@ -365,8 +365,8 @@ NPY_FINLINE npyv_f64 npyv_rint_f64(npyv_f64 a)
 
 // trunc
 #ifdef NPY_HAVE_SSE41
-    #define npyv_trunc_f32(A) _mm_round_ps(A, _MM_FROUND_TO_ZERO)
-    #define npyv_trunc_f64(A) _mm_round_pd(A, _MM_FROUND_TO_ZERO)
+    #define npyv_trunc_f32(A) _mm_round_ps(A, _MM_FROUND_TO_ZERO | _MM_FROUND_NO_EXC)
+    #define npyv_trunc_f64(A) _mm_round_pd(A, _MM_FROUND_TO_ZERO | _MM_FROUND_NO_EXC)
 #else
     NPY_FINLINE npyv_f32 npyv_trunc_f32(npyv_f32 a)
     {
@@ -412,8 +412,8 @@ NPY_FINLINE npyv_f64 npyv_rint_f64(npyv_f64 a)
 
 // floor
 #ifdef NPY_HAVE_SSE41
-    #define npyv_floor_f32 _mm_floor_ps
-    #define npyv_floor_f64 _mm_floor_pd
+    #define npyv_floor_f32(A) _mm_round_ps(A, _MM_FROUND_TO_NEG_INF | _MM_FROUND_NO_EXC)
+    #define npyv_floor_f64(A) _mm_round_pd(A, _MM_FROUND_TO_NEG_INF | _MM_FROUND_NO_EXC)
 #else
     NPY_FINLINE npyv_f32 npyv_floor_f32(npyv_f32 a)
     {

@@ -17,7 +17,8 @@ __all__ = [
 
 
 @set_module('numpy')
-def seterr(all=None, divide=None, over=None, under=None, invalid=None):
+def seterr(all=None, divide=None, over=None, under=None, invalid=None, *,
+           inexact=None):
     """
     Set how floating-point errors are handled.
 
@@ -37,7 +38,8 @@ def seterr(all=None, divide=None, over=None, under=None, invalid=None):
         - print: Print a warning directly to ``stdout``.
         - log: Record error in a Log object specified by `seterrcall`.
 
-        The default is not to change the current behavior.
+        The default is not to change the current behavior. `all` does not
+        set `inexact`.
     divide : {'ignore', 'warn', 'raise', 'call', 'print', 'log'}, optional
         Treatment for division by zero.
     over : {'ignore', 'warn', 'raise', 'call', 'print', 'log'}, optional
@@ -46,6 +48,10 @@ def seterr(all=None, divide=None, over=None, under=None, invalid=None):
         Treatment for floating-point underflow.
     invalid : {'ignore', 'warn', 'raise', 'call', 'print', 'log'}, optional
         Treatment for invalid floating-point operation.
+    inexact : {'ignore', 'warn', 'raise', 'call', 'print', 'log'}, optional
+        Treatment for inexact results, ``'ignore'`` by default. Almost every
+        floating-point operation is inexact, so this is meant for checking a
+        few exact operations such as `round_exact`.
 
     Returns
     -------
@@ -68,6 +74,8 @@ def seterr(all=None, divide=None, over=None, under=None, invalid=None):
       was lost.
     - Invalid operation: result is not an expressible number, typically
       indicates that a NaN was produced.
+    - Inexact: the result was rounded. Only ufunc array operations report
+      it; scalar arithmetic on NumPy scalars does not.
 
     **Concurrency note:** see  :ref:`fp_error_handling`
 
@@ -80,7 +88,8 @@ def seterr(all=None, divide=None, over=None, under=None, invalid=None):
     >>> np.int16(32000) * np.int16(3)
     np.int16(30464)
     >>> np.seterr(over='raise')
-    {'divide': 'ignore', 'over': 'ignore', 'under': 'ignore', 'invalid': 'ignore'}
+    {'divide': 'ignore', 'over': 'ignore', 'under': 'ignore', 'invalid': 'ignore',
+     'inexact': 'ignore'}
     >>> old_settings = np.seterr(all='warn', over='raise')
     >>> np.int16(32000) * np.int16(3)
     Traceback (most recent call last):
@@ -89,11 +98,13 @@ def seterr(all=None, divide=None, over=None, under=None, invalid=None):
 
     >>> old_settings = np.seterr(all='print')
     >>> np.geterr()
-    {'divide': 'print', 'over': 'print', 'under': 'print', 'invalid': 'print'}
+    {'divide': 'print', 'over': 'print', 'under': 'print', 'invalid': 'print',
+     'inexact': 'ignore'}
     >>> np.int16(32000) * np.int16(3)
     np.int16(30464)
     >>> np.seterr(**orig_settings)  # restore original
-    {'divide': 'print', 'over': 'print', 'under': 'print', 'invalid': 'print'}
+    {'divide': 'print', 'over': 'print', 'under': 'print', 'invalid': 'print',
+     'inexact': 'ignore'}
 
     """
 
@@ -103,7 +114,8 @@ def seterr(all=None, divide=None, over=None, under=None, invalid=None):
     old.pop("bufsize", None)
 
     extobj = _make_extobj(
-            all=all, divide=divide, over=over, under=under, invalid=invalid)
+            all=all, divide=divide, over=over, under=under, invalid=invalid,
+            inexact=inexact)
     _extobj_contextvar.set(extobj)
     return old
 
@@ -116,7 +128,8 @@ def geterr():
     Returns
     -------
     res : dict
-        A dictionary with keys "divide", "over", "under", and "invalid",
+        A dictionary with keys "divide", "over", "under", "invalid" and
+        "inexact",
         whose values are from the strings "ignore", "print", "log", "warn",
         "raise", and "call". The keys represent possible floating-point
         exceptions, and the values define how these exceptions are handled.
@@ -136,14 +149,16 @@ def geterr():
     --------
     >>> import numpy as np
     >>> np.geterr()
-    {'divide': 'warn', 'over': 'warn', 'under': 'ignore', 'invalid': 'warn'}
+    {'divide': 'warn', 'over': 'warn', 'under': 'ignore', 'invalid': 'warn',
+     'inexact': 'ignore'}
     >>> np.arange(3.) / np.arange(3.)  # doctest: +SKIP
     array([nan,  1.,  1.])
     RuntimeWarning: invalid value encountered in divide
 
     >>> oldsettings = np.seterr(all='warn', invalid='raise')
     >>> np.geterr()
-    {'divide': 'warn', 'over': 'warn', 'under': 'warn', 'invalid': 'raise'}
+    {'divide': 'warn', 'over': 'warn', 'under': 'warn', 'invalid': 'raise',
+     'inexact': 'ignore'}
     >>> np.arange(3.) / np.arange(3.)
     Traceback (most recent call last):
       ...
@@ -296,7 +311,8 @@ def seterrcall(func):
     >>> np.seterrcall(orig_handler)
     <function err_handler at 0x...>
     >>> np.seterr(**orig_err)
-    {'divide': 'call', 'over': 'call', 'under': 'call', 'invalid': 'call'}
+    {'divide': 'call', 'over': 'call', 'under': 'call', 'invalid': 'call',
+     'inexact': 'ignore'}
 
     Log error message:
 
@@ -316,7 +332,8 @@ def seterrcall(func):
     >>> np.seterrcall(orig_handler)
     <numpy.Log object at 0x...>
     >>> np.seterr(**orig_err)
-    {'divide': 'log', 'over': 'log', 'under': 'log', 'invalid': 'log'}
+    {'divide': 'log', 'over': 'log', 'under': 'log', 'invalid': 'log',
+     'inexact': 'ignore'}
 
     """
     old = _get_extobj_dict()["call"]
@@ -406,7 +423,7 @@ class errstate:
 
     Parameters
     ----------
-    kwargs : {divide, over, under, invalid}
+    kwargs : {divide, over, under, invalid, inexact}
         Keyword arguments. The valid keywords are the possible floating-point
         exceptions. Each keyword should have a string value that defines the
         treatment for the particular error. Possible values are
@@ -445,7 +462,8 @@ class errstate:
     Outside the context the error handling behavior has not changed:
 
     >>> np.geterr()
-    {'divide': 'ignore', 'over': 'ignore', 'under': 'ignore', 'invalid': 'ignore'}
+    {'divide': 'ignore', 'over': 'ignore', 'under': 'ignore', 'invalid': 'ignore',
+     'inexact': 'ignore'}
     >>> olderr = np.seterr(**olderr)  # restore original state
 
     """
@@ -453,6 +471,7 @@ class errstate:
         "_all",
         "_call",
         "_divide",
+        "_inexact",
         "_invalid",
         "_over",
         "_token",
@@ -460,7 +479,8 @@ class errstate:
     )
 
     def __init__(self, *, call=_Unspecified,
-                 all=None, divide=None, over=None, under=None, invalid=None):
+                 all=None, divide=None, over=None, under=None, invalid=None,
+                 inexact=None):
         self._token = None
         self._call = call
         self._all = all
@@ -468,6 +488,7 @@ class errstate:
         self._over = over
         self._under = under
         self._invalid = invalid
+        self._inexact = inexact
 
     def __enter__(self):
         # Note that __call__ duplicates much of this logic
@@ -476,12 +497,14 @@ class errstate:
         if self._call is _Unspecified:
             extobj = _make_extobj(
                     all=self._all, divide=self._divide, over=self._over,
-                    under=self._under, invalid=self._invalid)
+                    under=self._under, invalid=self._invalid,
+                    inexact=self._inexact)
         else:
             extobj = _make_extobj(
                     call=self._call,
                     all=self._all, divide=self._divide, over=self._over,
-                    under=self._under, invalid=self._invalid)
+                    under=self._under, invalid=self._invalid,
+                    inexact=self._inexact)
 
         self._token = _extobj_contextvar.set(extobj)
 
@@ -498,12 +521,14 @@ class errstate:
             if self._call is _Unspecified:
                 extobj = _make_extobj(
                         all=self._all, divide=self._divide, over=self._over,
-                        under=self._under, invalid=self._invalid)
+                        under=self._under, invalid=self._invalid,
+                    inexact=self._inexact)
             else:
                 extobj = _make_extobj(
                         call=self._call,
                         all=self._all, divide=self._divide, over=self._over,
-                        under=self._under, invalid=self._invalid)
+                        under=self._under, invalid=self._invalid,
+                    inexact=self._inexact)
 
             _token = _extobj_contextvar.set(extobj)
             try:

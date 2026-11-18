@@ -68,6 +68,7 @@ PyUFunc_handlefperr(
         HANDLEIT(OVERFLOW, "overflow");
         HANDLEIT(UNDERFLOW, "underflow");
         HANDLEIT(INVALID, "invalid value");
+        HANDLEIT(INEXACT, "inexact result");
     }
     return 0;
 }
@@ -217,6 +218,7 @@ extobj_make_extobj(PyObject *NPY_UNUSED(mod),
     int over_mode = -1;
     int under_mode = -1;
     int invalid_mode = -1;
+    int inexact_mode = -1;
     npy_intp bufsize = -1;
     PyObject *pyfunc = NULL;
 
@@ -227,6 +229,7 @@ extobj_make_extobj(PyObject *NPY_UNUSED(mod),
             {"$over", &errmodeconverter, &over_mode},
             {"$under", &errmodeconverter, &under_mode},
             {"$invalid", &errmodeconverter, &invalid_mode},
+            {"$inexact", &errmodeconverter, &inexact_mode},
             {"$bufsize", &PyArray_IntpFromPyIntConverter, &bufsize},
             {"$call", NULL, &pyfunc}) < 0) {
         return NULL;
@@ -296,6 +299,11 @@ extobj_make_extobj(PyObject *NPY_UNUSED(mod),
         extobj.errmask &= ~UFUNC_MASK_INVALID;
         extobj.errmask |= invalid_mode << UFUNC_SHIFT_INVALID;
     }
+    /* `all` does not cover inexact, which nearly every operation raises */
+    if (inexact_mode != -1) {
+        extobj.errmask &= ~UFUNC_MASK_INEXACT;
+        extobj.errmask |= inexact_mode << UFUNC_SHIFT_INEXACT;
+    }
 
     if (bufsize > 0) {
         extobj.bufsize = bufsize;
@@ -348,6 +356,11 @@ extobj_get_extobj_dict(PyObject *mod, PyObject *NPY_UNUSED(noarg))
     }
     mode = (extobj.errmask & UFUNC_MASK_INVALID) >> UFUNC_SHIFT_INVALID;
     if (PyDict_SetItemString(result, "invalid",
+                             interned_str->errmode_strings[mode]) < 0) {
+        goto fail;
+    }
+    mode = (extobj.errmask & UFUNC_MASK_INEXACT) >> UFUNC_SHIFT_INEXACT;
+    if (PyDict_SetItemString(result, "inexact",
                              interned_str->errmode_strings[mode]) < 0) {
         goto fail;
     }
@@ -549,6 +562,9 @@ _check_ufunc_fperr(int errmask, const char *ufunc_name) {
         return 0;
     }
     fperr = npy_get_floatstatus_barrier((char*)ufunc_name);
+    if (errmask & UFUNC_MASK_INEXACT) {
+        fperr |= npy_get_floatstatus_inexact((char*)ufunc_name);
+    }
     if (!fperr) {
         return 0;
     }

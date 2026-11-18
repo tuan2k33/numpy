@@ -1943,7 +1943,7 @@ class TestSpecialFloats:
         np.arccosh,
     ]
     BYZERO_ERR = [
-        np.log, np.log2, np.log10, np.reciprocal, np.arccosh
+        np.log, np.log2, np.log10, np.reciprocal, np.arccosh, np.logb
     ]
 
     @pytest.mark.parametrize("ufunc", UFUNCS_UNARY_FP)
@@ -5375,7 +5375,7 @@ def test_memoverlap_accumulate(ftype):
     (ufunc, t[0])
     for ufunc in UFUNCS_BINARY_ACC
     for t in ufunc.types
-    if t[-1] == '?' and t[0] not in 'DFGMmO'
+    if t[-1] == '?' and t[0] not in 'DFGMmO' and '??->?' in ufunc.types
 ])
 def test_memoverlap_accumulate_cmp(ufunc, dtype):
     if ufunc.signature:

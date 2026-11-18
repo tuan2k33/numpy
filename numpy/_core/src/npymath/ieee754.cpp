@@ -472,3 +472,32 @@ npy_set_floatstatus_invalid(void)
 {
     feraiseexcept(FE_INVALID);
 }
+
+
+#ifndef FE_INEXACT
+    #define FE_INEXACT 0
+#endif
+
+extern "C" int
+npy_get_floatstatus_inexact(char *param)
+{
+    int fpstatus = fetestexcept(FE_INEXACT);
+    if (param != NULL) {
+        volatile char NPY_UNUSED(c) = *(char*)param;
+    }
+    return (FE_INEXACT & fpstatus) ? NPY_FPE_INEXACT : 0;
+}
+
+extern "C" void
+npy_clear_floatstatus_inexact(void)
+{
+    if (fetestexcept(FE_INEXACT)) {
+        feclearexcept(FE_INEXACT);
+    }
+}
+
+extern "C" void
+npy_set_floatstatus_inexact(void)
+{
+    feraiseexcept(FE_INEXACT);
+}

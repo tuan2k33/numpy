@@ -239,15 +239,15 @@ NPY_IMPL_AVX256_REDUCE_MINMAX(npy_int,  max_s, max_epi)
 #define npyv_rint_f64(A) _mm256_round_pd(A, _MM_FROUND_TO_NEAREST_INT)
 
 // ceil
-#define npyv_ceil_f32 _mm256_ceil_ps
-#define npyv_ceil_f64 _mm256_ceil_pd
+#define npyv_ceil_f32(A) _mm256_round_ps(A, _MM_FROUND_TO_POS_INF | _MM_FROUND_NO_EXC)
+#define npyv_ceil_f64(A) _mm256_round_pd(A, _MM_FROUND_TO_POS_INF | _MM_FROUND_NO_EXC)
 
 // trunc
-#define npyv_trunc_f32(A) _mm256_round_ps(A, _MM_FROUND_TO_ZERO)
-#define npyv_trunc_f64(A) _mm256_round_pd(A, _MM_FROUND_TO_ZERO)
+#define npyv_trunc_f32(A) _mm256_round_ps(A, _MM_FROUND_TO_ZERO | _MM_FROUND_NO_EXC)
+#define npyv_trunc_f64(A) _mm256_round_pd(A, _MM_FROUND_TO_ZERO | _MM_FROUND_NO_EXC)
 
 // floor
-#define npyv_floor_f32 _mm256_floor_ps
-#define npyv_floor_f64 _mm256_floor_pd
+#define npyv_floor_f32(A) _mm256_round_ps(A, _MM_FROUND_TO_NEG_INF | _MM_FROUND_NO_EXC)
+#define npyv_floor_f64(A) _mm256_round_pd(A, _MM_FROUND_TO_NEG_INF | _MM_FROUND_NO_EXC)
 
 #endif // _NPY_SIMD_AVX2_MATH_H
