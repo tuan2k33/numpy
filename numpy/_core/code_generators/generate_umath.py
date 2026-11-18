@@ -1105,6 +1105,20 @@ defdict = {
           TD(flts, out='?'),
           no_float_errors=True,
           ),
+'total_order':
+    Ufunc(2, 1, None,
+          docstrings.get('numpy._core.umath.total_order'),
+          None,
+          TD(flts, out='?'),
+          no_float_errors=True,
+          ),
+'total_order_mag':
+    Ufunc(2, 1, None,
+          docstrings.get('numpy._core.umath.total_order_mag'),
+          None,
+          TD(flts, out='?'),
+          no_float_errors=True,
+          ),
 'isnat':
     Ufunc(1, 1, None,
           docstrings.get('numpy._core.umath.isnat'),

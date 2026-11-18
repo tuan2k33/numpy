@@ -2059,6 +2059,109 @@ NPY_NO_EXPORT void
 /**end repeat**/
 
 /*
+ * IEEE 754 totalOrder and totalOrderMag. The bits map to an unsigned key whose
+ * order is the total order: negative values have all bits flipped, positive
+ * values get the sign bit set.
+ */
+#define _TOTAL_ORDER_BITS(T, U, SIGN) \
+    static inline int \
+    _total_order_##T(const char *a, const char *b, int mag) \
+    { \
+        U x, y; \
+        memcpy(&x, a, sizeof(U)); \
+        memcpy(&y, b, sizeof(U)); \
+        if (mag) { \
+            x &= (U)~(SIGN); \
+            y &= (U)~(SIGN); \
+        } \
+        x = (x & (SIGN)) ? (U)~x : (U)(x | (SIGN)); \
+        y = (y & (SIGN)) ? (U)~y : (U)(y | (SIGN)); \
+        return x <= y; \
+    }
+
+_TOTAL_ORDER_BITS(HALF, npy_uint16, 0x8000u)
+_TOTAL_ORDER_BITS(FLOAT, npy_uint32, 0x80000000u)
+_TOTAL_ORDER_BITS(DOUBLE, npy_uint64, 0x8000000000000000ULL)
+#undef _TOTAL_ORDER_BITS
+
+#if NPY_SIZEOF_LONGDOUBLE == NPY_SIZEOF_DOUBLE
+#define _total_order_LONGDOUBLE _total_order_DOUBLE
+#elif defined(HAVE_LDOUBLE_IBM_DOUBLE_DOUBLE_LE) || \
+      defined(HAVE_LDOUBLE_IBM_DOUBLE_DOUBLE_BE)
+/* double-double: order by the leading double, then by the trailing one */
+static inline int
+_total_order_LONGDOUBLE(const char *a, const char *b, int mag)
+{
+    double ha, hb, la, lb;
+    memcpy(&ha, a, sizeof(double));
+    memcpy(&hb, b, sizeof(double));
+    const int le = _total_order_DOUBLE(a, b, mag);
+    if (le != _total_order_DOUBLE(b, a, mag)) {
+        return le;
+    }
+    memcpy(&la, a + sizeof(double), sizeof(double));
+    memcpy(&lb, b + sizeof(double), sizeof(double));
+    if (mag) {
+        la = npy_signbit(ha) ? -la : la;
+        lb = npy_signbit(hb) ? -lb : lb;
+    }
+    return _total_order_DOUBLE((const char *)&la, (const char *)&lb, 0);
+}
+#else
+static inline void
+_ldbl_order_key(const char *p, int *sign, npy_uint64 *k1, npy_uint64 *k0)
+{
+    union IEEEl2bitsrep u;
+    memcpy(&u.e, p, sizeof(npy_longdouble));
+    *sign = (int)GET_LDOUBLE_SIGN(u);
+#if defined(HAVE_LDOUBLE_IEEE_QUAD_LE) || defined(HAVE_LDOUBLE_IEEE_QUAD_BE)
+    *k1 = ((npy_uint64)GET_LDOUBLE_EXP(u) << 48) | (npy_uint64)GET_LDOUBLE_MANH(u);
+    *k0 = (npy_uint64)GET_LDOUBLE_MANL(u);
+#else
+    *k1 = (npy_uint64)GET_LDOUBLE_EXP(u);
+    *k0 = ((npy_uint64)GET_LDOUBLE_MANH(u) << 32) | (npy_uint64)GET_LDOUBLE_MANL(u);
+#endif
+}
+
+static inline int
+_total_order_LONGDOUBLE(const char *a, const char *b, int mag)
+{
+    int sa, sb;
+    npy_uint64 a1, a0, b1, b0;
+    _ldbl_order_key(a, &sa, &a1, &a0);
+    _ldbl_order_key(b, &sb, &b1, &b0);
+    if (mag) {
+        sa = sb = 0;
+    }
+    if (sa != sb) {
+        return sa;
+    }
+    if (a1 == b1 && a0 == b0) {
+        return 1;
+    }
+    const int less = a1 < b1 || (a1 == b1 && a0 < b0);
+    return sa ? !less : less;
+}
+#endif
+
+/**begin repeat
+ * #TYPE = HALF, FLOAT, DOUBLE, LONGDOUBLE#
+ */
+/**begin repeat1
+ * #kind = total_order, total_order_mag#
+ * #mag = 0, 1#
+ */
+NPY_NO_EXPORT void
+@TYPE@_@kind@(char **args, npy_intp const *dimensions, npy_intp const *steps, void *NPY_UNUSED(func))
+{
+    BINARY_LOOP {
+        *(npy_bool *)op1 = _total_order_@TYPE@(ip1, ip2, @mag@);
+    }
+}
+/**end repeat1**/
+/**end repeat**/
+
+/*
  * IEEE 754-2019 maximumMagnitude and minimumMagnitude: the operand with the
  * larger (smaller) magnitude, else maximum (minimum) with -0 < +0. The
  * *_number forms return the number when exactly one operand is a NaN.

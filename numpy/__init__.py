@@ -424,6 +424,8 @@ else:
         take,
         tan,
         tanh,
+        total_order,
+        total_order_mag,
         tensordot,
         timedelta64,
         top_k,

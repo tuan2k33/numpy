@@ -99,6 +99,7 @@ def _override___module__():
         'power', 'rad2deg', 'radians', 'reciprocal', 'rint', 'round_ties_away',
         'round_ties_zero', 'sign', 'signbit',
         'sin', 'sinh', 'spacing', 'sqrt', 'square', 'subtract', 'tan', 'tanh',
+        'total_order', 'total_order_mag',
         'trunc', 'vecdot', 'vecmat',
     ]:
         ufunc = namespace_names[ufunc_name]

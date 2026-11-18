@@ -1963,6 +1963,71 @@ add_newdoc('numpy._core.umath', 'issignaling',
 
     """)
 
+add_newdoc('numpy._core.umath', 'total_order',
+    """
+    IEEE 754 totalOrder: True where ``x1 <= x2`` in the total order of floats.
+
+    The total order is
+    ``-qNaN < -sNaN < -inf < ... < -0.0 < +0.0 < ... < +inf < +sNaN < +qNaN``:
+    unlike ``<=``, it orders the zeros and every NaN. NaNs with the same sign
+    and kind are ordered by payload. No floating-point exception is raised.
+
+    Parameters
+    ----------
+    x1, x2 : array_like
+        Input values.
+        $BROADCASTABLE_2
+    $PARAMS
+
+    Returns
+    -------
+    out : ndarray or bool
+        True where `x1` is ordered before or equal to `x2`.
+        $OUT_SCALAR_2
+
+    See Also
+    --------
+    total_order_mag, less_equal
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> np.total_order([-0.0, 0.0, 1.0, np.nan], [0.0, -0.0, np.nan, 1.0])
+    array([ True, False,  True, False])
+    >>> np.total_order(-np.nan, -np.inf)
+    np.True_
+
+    """)
+
+add_newdoc('numpy._core.umath', 'total_order_mag',
+    """
+    IEEE 754 totalOrderMag: `total_order` of the absolute values.
+
+    Parameters
+    ----------
+    x1, x2 : array_like
+        Input values.
+        $BROADCASTABLE_2
+    $PARAMS
+
+    Returns
+    -------
+    out : ndarray or bool
+        True where ``abs(x1)`` is ordered before or equal to ``abs(x2)``.
+        $OUT_SCALAR_2
+
+    See Also
+    --------
+    total_order
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> np.total_order_mag([-3.0, -0.0, 2.0], [2.0, 0.0, -np.nan])
+    array([False,  True,  True])
+
+    """)
+
 add_newdoc('numpy._core.umath', 'isnat',
     """
     Test element-wise for NaT (not a time) and return result as a boolean array.

@@ -364,6 +364,8 @@ Comparison functions
     greater_equal
     less
     less_equal
+    total_order
+    total_order_mag
     not_equal
     equal
 

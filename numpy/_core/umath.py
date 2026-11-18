@@ -61,4 +61,5 @@ __all__ = [
     'power', 'rad2deg', 'radians', 'reciprocal', 'remainder', 'right_shift',
     'rint', 'round_ties_away', 'round_ties_zero', 'sign', 'signbit', 'sin', 'sinh',
     'spacing', 'sqrt', 'square',
-    'subtract', 'tan', 'tanh', 'true_divide', 'trunc', 'vecdot', 'vecmat']
+    'subtract', 'tan', 'tanh', 'total_order', 'total_order_mag',
+    'true_divide', 'trunc', 'vecdot', 'vecmat']
