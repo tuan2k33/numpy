@@ -23,6 +23,7 @@
 #include "ufunc_object.h"
 
 #include <string.h> /* for memchr */
+#include <float.h>
 
 /*
  * cutoff blocksize for pairwise summation
@@ -1259,16 +1260,31 @@ TIMEDELTA_mm_qm_divmod(char **args, npy_intp const *dimensions, npy_intp const *
  */
 
 /*
- * IEEE 754-2019 augmented operations. Given `s`, the exact result rounded to
- * nearest (ties to even), and `e`, the exact rounding error (s + e is the exact
- * result), return `h`, the result rounded to nearest with ties toward zero, and
- * `t = exact - h`. Ties to even and ties toward zero differ only when the exact
- * result is the midpoint of two adjacent floats, in which case `s + 2e` is the
- * other neighbour.
+ * IEEE 754-2019 augmented operations: `h` is the exact result rounded to
+ * nearest with ties toward zero and `t` is `exact - h` rounded the same way.
+ * A zero `t` takes the sign of `h`; a NaN, an infinite input, an overflow or
+ * an exactly zero result gives the ordinary result in both outputs.
  */
 /**begin repeat
  * #type = npy_float, npy_double, npy_longdouble#
  * #c = f, , l#
+ * #P = FLT_MANT_DIG, DBL_MANT_DIG, LDBL_MANT_DIG#
+ * #EMIN = (FLT_MIN_EXP - 1), (DBL_MIN_EXP - 1), (LDBL_MIN_EXP - 1)#
+ * #EMAX = (FLT_MAX_EXP - 1), (DBL_MAX_EXP - 1), (LDBL_MAX_EXP - 1)#
+ * #MAX = FLT_MAX, DBL_MAX, LDBL_MAX#
+ */
+static inline void
+_two_sum@c@(@type@ a, @type@ b, @type@ *s, @type@ *e)
+{
+    *s = a + b;
+    const @type@ bb = *s - a;
+    *e = (a - (*s - bb)) + (b - bb);
+}
+
+/*
+ * Given `s`, the exact result rounded to nearest even, and the exact error
+ * `e`, switch to the other neighbour when the exact result is a midpoint and
+ * that neighbour is smaller in magnitude.
  */
 static inline void
 _augmented_finish@c@(@type@ s, @type@ e, @type@ *h, @type@ *t)
@@ -1276,38 +1292,130 @@ _augmented_finish@c@(@type@ s, @type@ e, @type@ *h, @type@ *t)
     if (e != 0) {
         const @type@ s2 = s + (e + e);
         if (s2 - s == e + e && npy_fabs@c@(s2) < npy_fabs@c@(s)) {
-            *h = s2;
-            *t = -e;
-            return;
+            s = s2;
+            e = -e;
         }
     }
     *h = s;
-    *t = e;
+    *t = (e == 0) ? npy_copysign@c@(0, s) : e;
 }
 
-/* A NaN, an infinity or an overflow gives the ordinary result in both outputs */
+/*
+ * Round `(hi + lo) * 2**E` (hi the nearest-even rounding of hi + lo, both
+ * exact and far from underflow) to the format, ties toward zero, also on the
+ * subnormal grid. The scaled residual is returned in `rhi`, `rlo`.
+ */
+static inline @type@
+_round_tz_scaled@c@(@type@ hi, @type@ lo, int E, @type@ *rhi, @type@ *rlo)
+{
+    int k;
+    npy_frexp@c@(hi, &k);
+    if (k - 1 + E >= @EMIN@) {
+        const @type@ g2 = npy_ldexp@c@(1, k - @P@ - 1);
+        if (lo != 0 && npy_fabs@c@(lo) == g2 && (lo < 0) != (hi < 0)) {
+            hi += lo + lo;
+            lo = -lo;
+        }
+        *rhi = lo;
+        *rlo = 0;
+        return npy_ldexp@c@(hi, E);
+    }
+    if (k + E < @EMIN@ - @P@) {
+        *rhi = hi;
+        *rlo = lo;
+        return npy_copysign@c@(0, hi);
+    }
+    const @type@ G = npy_ldexp@c@(1, @EMIN@ - @P@ + 1 - E);
+    const @type@ half = G / 2;
+    @type@ n = npy_rint@c@(hi / G), r, rr;
+    _two_sum@c@(hi - n * G, lo, &r, &rr);
+    if (r > half || (r == half && rr > 0)) {
+        n += 1;
+        r -= G;
+    }
+    else if (r < -half || (r == -half && rr < 0)) {
+        n -= 1;
+        r += G;
+    }
+    else if ((r == half || r == -half) && rr == 0) {
+        const @type@ m = n + (r > 0 ? 1 : -1);
+        if (npy_fabs@c@(m) < npy_fabs@c@(n)) {
+            n = m;
+            r = -r;
+        }
+    }
+    _two_sum@c@(r, rr, rhi, rlo);
+    return (n == 0) ? npy_copysign@c@(0, hi) : npy_ldexp@c@(n * G, E);
+}
+
 static inline void
 _augmented_add@c@(@type@ x, @type@ y, @type@ *h, @type@ *t)
 {
-    const @type@ s = x + y;
+    const @type@ half_max = @MAX@ / 2;
+    if ((npy_fabs@c@(x) >= half_max || npy_fabs@c@(y) >= half_max) &&
+            npy_isfinite(x) && npy_isfinite(y) &&
+            !(npy_fabs@c@(x / 2 + y / 2) <= half_max)) {
+        /* the sum overflows unless it is the midpoint above MAX */
+        const int xbig = npy_fabs@c@(x) >= npy_fabs@c@(y);
+        const @type@ big = xbig ? x : y;
+        const @type@ M = npy_copysign@c@(@MAX@, big);
+        @type@ r, rr;
+        _two_sum@c@(big - M, xbig ? y : x, &r, &rr);
+        if (rr == 0 && r == npy_copysign@c@(npy_ldexp@c@(1, @EMAX@ - @P@), big)) {
+            *h = M;
+            *t = r;
+        }
+        else {
+            *h = *t = x + y;
+        }
+        return;
+    }
+    @type@ s, e;
+    _two_sum@c@(x, y, &s, &e);
     if (!npy_isfinite(s)) {
         *h = *t = s;
         return;
     }
-    const @type@ bb = s - x;
-    const @type@ e = (x - (s - bb)) + (y - bb);
     _augmented_finish@c@(s, e, h, t);
 }
 
 static inline void
 _augmented_multiply@c@(@type@ x, @type@ y, @type@ *h, @type@ *t)
 {
-    const @type@ p = x * y;
-    if (!npy_isfinite(p)) {
-        *h = *t = p;
+    const @type@ big = npy_ldexp@c@(1, @EMAX@ / 2);
+    if (npy_fabs@c@(x) < big && npy_fabs@c@(y) < big) {
+        const @type@ p = x * y;
+        if (npy_fabs@c@(p) >= npy_ldexp@c@(1, @EMIN@ + @P@)) {
+            _augmented_finish@c@(p, npy_fma@c@(x, y, -p), h, t);
+            return;
+        }
+    }
+    if (!npy_isfinite(x) || !npy_isfinite(y) || x == 0 || y == 0) {
+        *h = *t = x * y;
         return;
     }
-    _augmented_finish@c@(p, npy_fma@c@(x, y, -p), h, t);
+    /* exact product as (ps + es) * 2**E, free of underflow and overflow */
+    int ex, ey, k;
+    const @type@ mx = npy_frexp@c@(x, &ex), my = npy_frexp@c@(y, &ey);
+    const @type@ ps = mx * my, es = npy_fma@c@(mx, my, -ps);
+    const int E = ex + ey;
+    const @type@ mant = npy_frexp@c@(ps, &k);
+    if (k - 1 + E > @EMAX@) {
+        /* overflow, unless the midpoint above MAX, kept at MAX */
+        if (npy_fabs@c@(mant) == 0.5@c@ && k - 1 + E == @EMAX@ + 1 &&
+                es == -npy_ldexp@c@(npy_copysign@c@(1, ps), @EMAX@ - @P@ - E)) {
+            *h = npy_copysign@c@(@MAX@, ps);
+            *t = npy_ldexp@c@(-es, E);
+        }
+        else {
+            *h = *t = x * y;
+        }
+        return;
+    }
+    @type@ rhi, rlo, unused_hi, unused_lo;
+    *h = _round_tz_scaled@c@(ps, es, E, &rhi, &rlo);
+    *t = (rhi == 0) ? npy_copysign@c@(0, *h)
+                    : _round_tz_scaled@c@(rhi, rlo, E, &unused_hi, &unused_lo);
 }
 /**end repeat**/
 
@@ -1914,27 +2022,41 @@ HALF_@kind@(char **args, npy_intp const *dimensions, npy_intp const *steps, void
  * float16 augmented operations. The sum and the product of two float16 are
  * exact in a double, so `v` is the exact result.
  */
-static inline void
-_augmented_finish_half(double v, npy_half *h, npy_half *t)
+/* round a double to float16, nearest with ties toward zero */
+static inline npy_half
+_half_round_tz(double v)
 {
+    if (npy_fabs(v) == 65520.0) {
+        /* the midpoint above the largest float16 stays at it */
+        return npy_signbit(v) ? 0xfbffu : 0x7bffu;
+    }
     const npy_half r = npy_double_to_half(v);
     const double dr = npy_half_to_double(r);
     if (!npy_isfinite(dr)) {
-        *h = *t = r;
-        return;
+        return r;
     }
     const double e = v - dr;
     if (e != 0) {
         const npy_half r2 = npy_double_to_half(dr + (e + e));
         const double d2 = npy_half_to_double(r2);
         if (d2 - dr == e + e && npy_fabs(d2) < npy_fabs(dr)) {
-            *h = r2;
-            *t = npy_double_to_half(-e);
-            return;
+            return r2;
         }
     }
-    *h = r;
-    *t = npy_double_to_half(e);
+    return r;
+}
+
+static inline void
+_augmented_finish_half(double v, npy_half *h, npy_half *t)
+{
+    *h = _half_round_tz(v);
+    const double dh = npy_half_to_double(*h);
+    if (!npy_isfinite(dh)) {
+        *t = *h;
+        return;
+    }
+    const double w = v - dh;
+    *t = (w == 0) ? (npy_half)(*h & 0x8000u) : _half_round_tz(w);
 }
 
 /**begin repeat

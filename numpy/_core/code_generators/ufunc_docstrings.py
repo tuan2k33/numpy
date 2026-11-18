@@ -4493,11 +4493,12 @@ add_newdoc('numpy._core.umath', 'augmented_add',
     Notes
     -----
     Only floating point types have a loop; integer and boolean inputs are
-    converted following the usual ufunc rules. The error ``t`` is exact when
-    the result does not underflow. If the result is a NaN, an infinity or
-    overflows, both outputs are the result of the ordinary operation.
-    The exact behaviour of the standard for these special cases and for
-    underflow has not been verified.
+    converted following the usual ufunc rules. ``t`` is the exact error
+    rounded to nearest with ties toward zero, which only matters when it
+    underflows; a zero ``t`` has the sign of ``h``. If an input is a NaN or
+    an infinity, the exact result is zero, or the result overflows, both
+    outputs are the result of the ordinary operation. The exact result halfway
+    above the largest finite number rounds to it, without overflow.
 
     Examples
     --------
@@ -4541,11 +4542,12 @@ add_newdoc('numpy._core.umath', 'augmented_subtract',
     Notes
     -----
     Only floating point types have a loop; integer and boolean inputs are
-    converted following the usual ufunc rules. The error ``t`` is exact when
-    the result does not underflow. If the result is a NaN, an infinity or
-    overflows, both outputs are the result of the ordinary operation.
-    The exact behaviour of the standard for these special cases and for
-    underflow has not been verified.
+    converted following the usual ufunc rules. ``t`` is the exact error
+    rounded to nearest with ties toward zero, which only matters when it
+    underflows; a zero ``t`` has the sign of ``h``. If an input is a NaN or
+    an infinity, the exact result is zero, or the result overflows, both
+    outputs are the result of the ordinary operation. The exact result halfway
+    above the largest finite number rounds to it, without overflow.
 
     Examples
     --------
@@ -4589,11 +4591,12 @@ add_newdoc('numpy._core.umath', 'augmented_multiply',
     Notes
     -----
     Only floating point types have a loop; integer and boolean inputs are
-    converted following the usual ufunc rules. The error ``t`` is exact when
-    the result does not underflow. If the result is a NaN, an infinity or
-    overflows, both outputs are the result of the ordinary operation.
-    The exact behaviour of the standard for these special cases and for
-    underflow has not been verified.
+    converted following the usual ufunc rules. ``t`` is the exact error
+    rounded to nearest with ties toward zero, which only matters when it
+    underflows; a zero ``t`` has the sign of ``h``. If an input is a NaN or
+    an infinity, the exact result is zero, or the result overflows, both
+    outputs are the result of the ordinary operation. The exact result halfway
+    above the largest finite number rounds to it, without overflow.
 
     Examples
     --------
