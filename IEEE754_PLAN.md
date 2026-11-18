@@ -171,3 +171,23 @@ Công khai, một ufunc duy nhất; không có biến thể `fms`/`fnma` (đổi
 - `longdouble`: `fmal` (trên MSVC trùng `float64`).
 
 **Test:** so từng bit với `math.fma` và `fractions.Fraction`, hai lần: có và không có FMA (`NPY_DISABLE_CPU_FEATURES=FMA3` cho SIMD; `GLIBC_TUNABLES=glibc.cpu.hwcaps=-FMA,-FMA4` cho libm). Ca đặc biệt, kiểu, broadcasting, `out`, `where`, chồng lấn, stride, 0-d.
+
+## 9. Tiến độ (2026-11-18)
+
+Decimal (754-2008) đã bỏ khỏi phạm vi. Phạm vi còn lại: binary float, các phép 2019 (`augmented*`, `minimum`/`maximum`...), làm tròn.
+
+| Việc | Branch | Trạng thái |
+|---|---|---|
+| `np.fma` công khai, SIMD fused cho AVX2+FMA3 và ASIMD, fallback libm | `feat/fma` (2 commit) | xong, test và toàn bộ suite đỗ |
+| `round_ties_away`, `round_ties_zero`, `np.round(mode=)` | `feat/round-ieee-modes` (xếp chồng lên `feat/fma`) | xong, 195 test mới |
+| `augmented_add`, `augmented_subtract`, `augmented_multiply` | `feat/augmented` (xếp chồng lên hai branch trên) | xong, 24 test mới |
+
+Các branch chồng nhau (`feat/fma` → `feat/round-ieee-modes` → `feat/augmented`) vì cùng sửa `generate_umath.py`, `loops.h.src`, `loops.c.src` và các danh sách xuất tên. Khi đề xuất lên upstream nên gửi theo thứ tự đó. Chưa push gì.
+
+### `augmented_*` (đã cài)
+- Trả về `(h, t)`: `h` là kết quả chính xác làm tròn về số gần nhất, hoà thì về phía số 0 (`roundTiesToZero`); `t = x op y - h` chính xác. Chỉ khác phép thường khi kết quả chính xác nằm đúng giữa hai số liền kề và ties-even chọn số có độ lớn lớn hơn.
+- Cài bằng TwoSum (cộng) hoặc `fma` (nhân) lấy sai số `e` của kết quả làm tròn về chẵn, rồi nếu `s + 2e` là số liền kề (đúng điểm giữa) và có độ lớn nhỏ hơn thì chọn nó. `float16` tính chính xác trong `double`.
+- **Chưa kiểm với văn bản chuẩn:** (1) kết quả NaN, vô cực hoặc tràn: hiện cả hai đầu ra là kết quả phép thường; (2) kết quả underflow: `t` có thể không biểu diễn chính xác (nhất là tích `float16`), hiện làm tròn gần nhất; (3) dấu của `t` khi cả hai bằng 0; (4) tràn với ties-to-zero ở sát `max` (`x = max`, `y = ulp/2`) hiện cho `inf` chứ chưa chắc chuẩn đòi `max`.
+
+### Còn lại trong ma trận mục 1
+`minimum`/`maximum`/`fmin`/`fmax` ±0, các biến thể `*_magnitude*`, `total_order`, `isnormal`/`issubnormal`/`issignaling`, `ieee_remainder`, `logb`, so sánh signaling, `roundToIntegralExact`, `augmented_*` cho `longdouble` (đã có loop, chưa test riêng ngoài việc dtype hợp lệ).
