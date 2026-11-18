@@ -34,12 +34,12 @@ Cột "Ưu tiên": P1 = 2019 (làm trước), P2 = 2008, P3 = 1985 và các ph�
 | minimumNumber, maximumNumber | 2019 | `np.fmin/fmax`: NaN đúng, ±0 sai | sửa ±0 | P1 |
 | minimumMagnitude, maximumMagnitude, và `...MagnitudeNumber` | 2019 | không | ufunc mới `minimum_magnitude`, `maximum_magnitude`, `minimum_magnitude_number`, `maximum_magnitude_number` | P1 |
 | augmentedAddition, augmentedSubtraction, augmentedMultiplication | 2019 | không | 3 ufunc mới, mỗi cái 2 đầu ra `(hi, lo)`, kết quả làm tròn **roundTiesToZero**, không phải ties-even | P1 |
-| fusedMultiplyAdd | 2008 | không | ufunc mới `np.fma(x, y, z)` | P1 |
+| fusedMultiplyAdd | 2008 | không | ufunc **công khai** `np.fma(x1, x2, x3)`, thiết kế ở mục 8; làm ở branch `feat/fma` | P1 |
 | totalOrder, totalOrderMag | 2008 | không | ufunc mới `np.total_order(x, y)` (bool) và khoá sắp xếp | P1 |
 | class: isNormal, isSubnormal, isZero, isSignMinus, isSignaling, isCanonical | 2008 | chỉ có `signbit`, `isfinite`, `isnan`, `isinf` | `np.isnormal`, `np.issubnormal`, `np.issignaling` (iszero đã có thể viết `x == 0`) | P1 |
 | compareSignaling{Less, LessEqual, Greater, GreaterEqual, ...} | 2008 | các phép so sánh không đặt invalid khi có NaN | ufunc mới `np.signaling_less` v.v., **không** đổi `<` mặc định | P3 |
 | roundToIntegralTiesToEven / TowardZero / TowardPositive / TowardNegative | 2008 | `rint`, `trunc`, `ceil`, `floor` | giữ nguyên | - |
-| roundToIntegralTiesToAway | 2008 | không | ufunc mới `np.round_ties_away` | P2 |
+| roundToIntegralTiesToAway | 2008 | không | ufunc **công khai** `np.round_ties_away` và `np.round(..., mode='ties_away')`; xem ROUND_IEEE_PLAN | P2 |
 | roundToIntegralExact (đặt inexact) | 2008 | không | cần thêm cờ inexact (xem dưới) | P4 |
 | nextUp, nextDown | 2008 | `nextafter(x, +inf)`, `nextafter(x, -inf)` | ghi tài liệu tương đương; thêm alias `nextup`, `nextdown` chỉ nếu muốn | P2 |
 | scaleB | 2008 | `ldexp` | kiểm hành vi tràn trên, tràn dưới, ±0, inf | P2 |
@@ -51,7 +51,7 @@ Cột "Ưu tiên": P1 = 2019 (làm trước), P2 = 2008, P3 = 1985 và các ph�
 | getPayload, setPayload | 2008 | không | `np.nan_payload`, `np.make_nan(payload, signaling=False)` | P4 |
 | Cờ ngoại lệ | 1985 | `errstate`: divide, over, under, invalid. Không có inexact | thêm `inexact` làm read-only, tuỳ chọn | P4 |
 | Thuộc tính hướng làm tròn (fesetround) | 1985 | không | context manager `np.rounding(mode)`, tuỳ chọn, rủi ro cao | P4 |
-| decimal32, decimal64, decimal128 | 2008 | không (không có dtype) | ngoài phạm vi, cần NEP riêng | P4 |
+| decimal32, decimal64, decimal128 | 2008 | không | **bỏ (2026-11-18)**: không thân thiện phần cứng; phạm vi là binary float và `augmented*` | - |
 | binary128 | 2008 | `longdouble` phụ thuộc nền tảng | chỉ test và ghi tài liệu, không đổi dtype | P4 |
 
 ## 2. Đổi hành vi (duy nhất)
@@ -63,7 +63,7 @@ Chỉ có một chỗ động vào hàm đang có: **dấu của kết quả khi
 - Cần: release note `doc/release/upcoming_changes/<PR>.compatibility.rst`, và chạy lại test của `nanmax`, `nanmin`, `maximum.reduce`, `argmax`.
 - Nếu upstream không chấp nhận, phương án lùi: giữ nguyên các hàm cũ, chỉ thêm `maximum_ieee`, `minimum_ieee`, `maximum_number_ieee`, `minimum_number_ieee`.
 
-Branch `exp/round-fma-simd` (np.round dùng fma để quyết định điểm giữa) cũng đổi hành vi: `np.around(6.35, 1)` đổi từ 6.4 thành 6.3, `np.round(2.675, 2)` thành 2.67 như `round()` của Python. Tách riêng khỏi kế hoạch này, cần thảo luận riêng với upstream.
+`np.round` **không** đổi hành vi: đã chốt giữ lõi `rint(x*p)/p` như cũ (`2.675 -> 2.68`, `6.35 -> 6.4`), bỏ các commit fma sửa điểm giữa và `enh/round-fused-decimal-ties`. Chi tiết: ROUND_IEEE_PLAN.md.
 
 ## 3. Các file cần sửa
 
@@ -79,7 +79,7 @@ Branch `exp/round-fma-simd` (np.round dùng fma để quyết định điểm gi
 - [numpy/_core/src/umath/loops.h.src](numpy/_core/src/umath/loops.h.src) và [loops.c.src](numpy/_core/src/umath/loops.c.src): khai báo và cài loop scalar tổng quát.
 - [numpy/_core/src/umath/loops_minmax.dispatch.c.src](numpy/_core/src/umath/loops_minmax.dispatch.c.src): sửa ±0 cho `maximum`, `minimum`, `fmax`, `fmin`; thêm các biến thể magnitude. Dùng `npyv_maxp`/`npyv_minp` ở [simd/*/math.h](numpy/_core/src/common/simd) làm điểm xuất phát, thêm bước phân xử ±0 bằng `npyv_signbit` hoặc so bit.
 - [numpy/_core/src/umath/loops_arithm_fp.dispatch.c.src](numpy/_core/src/umath/loops_arithm_fp.dispatch.c.src) hoặc file mới `loops_fma.dispatch.c.src` (kèm đăng ký trong [numpy/_core/meson.build](numpy/_core/meson.build)): `fma`. Đường SIMD chỉ dùng `npyv_muladd` khi có FMA thật; còn lại gọi `fma`/`fmaf`/`fmal` scalar của libm (luôn chính xác). Có thể lấy lại cách làm của `a5aa704e` (`exp/round-fma-simd`).
-- [numpy/_core/src/common/half.hpp](numpy/_core/src/common/half.hpp), [half_private.hpp](numpy/_core/src/common/half_private.hpp): `fma` cho float16 bằng cách nâng lên float32. Tích hai số float16 chính xác trong float32 (22 bit), phép cộng làm tròn một lần ở 24 bit, rồi làm tròn về 11 bit; vì 24 ≥ 2·11 + 2 nên làm tròn hai lần không gây sai (cần kiểm exhaustive).
+- float16: không tính `fma` trên `float32` rồi giả định đúng (làm tròn hai lần có thể sai; câu "24 ≥ 2·11+2" trước đây chỉ đúng cho từng phép cộng, trừ, nhân riêng lẻ, **không** chứng minh được cho `fma`). Xem mục 8.
 - [numpy/_core/src/umath/loops_modulo.dispatch.c.src](numpy/_core/src/umath/loops_modulo.dispatch.c.src) hoặc `loops.c.src`: `ieee_remainder` (gọi `remainder`/`remainderf`/`remainderl` của C).
 - [numpy/_core/src/umath/loops_unary_fp.dispatch.c.src](numpy/_core/src/umath/loops_unary_fp.dispatch.c.src) và [loops_unary_fp_le.dispatch.c.src](numpy/_core/src/umath/loops_unary_fp_le.dispatch.c.src): `isnormal`, `issubnormal`, `issignaling` (so bit, không dùng `fpclassify` nếu muốn tránh phụ thuộc libm).
 - [numpy/_core/src/umath/scalarmath.c.src](numpy/_core/src/umath/scalarmath.c.src): đường scalar (np.float64 v.v.) phải cho cùng kết quả với đường mảng, kể cả ±0 của `maximum`/`minimum`.
@@ -131,11 +131,11 @@ Một file, tham số hoá theo (phép × dtype × lớp giá trị × bố cụ
 ## 5. Thứ tự làm
 
 0. **Nền kiểm thử**: viết `test_ieee754.py` với phần đo hành vi hiện tại, đánh dấu `xfail(strict=True)` cho các ca đã biết sai (±0 của max/min). Không đổi mã.
-1. **2019, không đổi hành vi cũ**: `fma`, `total_order`, `augmented_*`, `isnormal`/`issubnormal`/`issignaling`, các biến thể `*_magnitude*`.
+1. **2019, không đổi hành vi cũ** (`fma` làm trước, branch `feat/fma`): `fma`, `total_order`, `augmented_*`, `isnormal`/`issubnormal`/`issignaling`, các biến thể `*_magnitude*`.
 2. **2019, đổi nhỏ**: sửa ±0 của `maximum`/`minimum`/`fmax`/`fmin` ở cả đường scalar và SIMD; gỡ `xfail`.
 3. **2008**: `ieee_remainder`, `logb`, `round_ties_away`, rà `ldexp`, tài liệu `nextup`/`nextdown`.
 4. **1985 và phần phụ**: so sánh signaling, test exhaustive chuyển đổi định dạng, test subnormal (không bật FTZ/DAZ trong build), tài liệu bảng ánh xạ.
-5. **Tuỳ chọn (P4)**: cờ inexact, `rounding` context, payload NaN, NEP cho decimal.
+5. **Tuỳ chọn (P4)**: cờ inexact, `rounding` context, payload NaN.
 6. **Tách riêng**: tích hợp `np.round` fused/fma từ các branch `fix/round-float16` (đang là PR #32916), `exp/round-fma-simd`.
 
 Mỗi bước là một PR riêng, kèm release note và cập nhật `.pyi`.
@@ -146,4 +146,28 @@ Mỗi bước là một PR riêng, kèm release note và cập nhật `.pyi`.
 - Sửa ±0 trực tiếp hay thêm biến thể `*_ieee` (xem mục 2).
 - Có đưa `signaling_*` và `rounding` vào không (rủi ro cao, ít người dùng).
 - `augmented_*` cho `longdouble` và float16: cần xác định có hỗ trợ không.
-- Decimal: nếu muốn, cần một NEP riêng về dtype mới, không nằm trong kế hoạch này.
+- Decimal: đã bỏ khỏi phạm vi (2026-11-18).
+
+## 8. Thiết kế `np.fma` (đã chốt 2026-11-18)
+
+Công khai, một ufunc duy nhất; không có biến thể `fms`/`fnma` (đổi dấu là chính xác: `np.fma(x, y, -z)`). Lý do công khai: sau khi `np.round` không còn dùng fma thì không còn nơi nào bên trong cần nó, nhưng người dùng không có cách nào khác để có phép fused (`x*y+z` luôn làm tròn hai lần); và `fusedMultiplyAdd` là phép bắt buộc của 754-2008. Dùng cho: Horner, phần dư chính xác của phép nhân (`e = fma(x, y, -p)`), đối chiếu bit-exact với `math.fma`, C, Rust, Julia, CUDA.
+
+**Chữ ký:** `np.fma(x1, x2, x3, /, out=None, *, where=True, casting='same_kind', order='K', dtype=None, subok=True[, signature])`; trả về `x1 * x2 + x3` chính xác rồi làm tròn **một lần**.
+
+**Kiểu dữ liệu**
+- Có loop: `float16`, `float32`, `float64`, `longdouble`. Kiểu chung của ba đầu vào theo quy tắc numpy thường.
+- Số nguyên và bool: nhận được nhưng bị đổi sang số thực **trước** khi tính theo quy tắc ufunc thông thường (đã kiểm bằng `np.sqrt`): `bool`, `int8`, `uint8` thành `float16`; `int16`, `uint16` thành `float32`; `int32`, `uint32`, `int64`, `uint64` thành `float64`. Hệ quả cần ghi vào docstring: `np.fma` trên số nguyên nhỏ được tính bằng `float16` (11 bit); `int64`/`uint64` lớn hơn `2^53` mất chính xác khi đổi; muốn kiểm soát thì truyền `dtype=` tường minh.
+- Python `int`/`float` đơn lẻ là scalar yếu (NEP 50). Số phức, datetime, chuỗi, `object`: `TypeError`.
+
+**Phương thức của ufunc:** `reduce`, `accumulate`, `reduceat`, `outer`, `at` không áp dụng (không phải phép hai ngôi): `ValueError`. `out` được trùng `x3` (`np.fma(a, b, acc, out=acc)`).
+
+**Giá trị đặc biệt:** theo 754; NaN lan truyền; `fma(0, inf, z)` cho NaN và đặt invalid (trừ khi `z` là qNaN: tuỳ cài đặt, test không kiểm cờ ca này); dấu của số 0 theo quy tắc phép cộng. Không đổi chế độ làm tròn.
+
+**Cài đặt**
+- Scalar: `fma`, `fmaf`, `fmal` của libm (numpy **đã** link libm, `m_dep` trong `numpy/meson.build`; không thêm phụ thuộc). Thêm `fma`, `fmaf`, `fmal` vào danh sách kiểm hàm toán trong [numpy/_core/meson.build](numpy/_core/meson.build) và `npy_fma*` vào [npy_math.h](numpy/_core/include/numpy/npy_math.h); nếu CI phát hiện libm nào sai thì xử lý bằng `#undef HAVE_*` theo nền tảng như numpy vẫn làm.
+- Có phần cứng FMA: libm tự chọn (glibc ifunc) và đường SIMD `loops_fma.dispatch.c.src` (đích `AVX2 FMA3`, `AVX512F`, `ASIMD`, `VSX`, `VX`) dùng lệnh fused thật. **Không** dùng `npyv_muladd` khi không có FMA (khi đó nó là `mul` rồi `add`).
+- Không có phần cứng: dùng `fma()` của libm (chính xác, chậm hơn). Đo trên máy này (glibc 2.43, scalar, 4 triệu phần tử): `fma` double 3.1 ns phần cứng, 10.2 ns phần mềm (≈3.3 lần); `fmaf` 3.2 ns cả hai. Chấp nhận, **không** tự viết bản tối ưu (rủi ro sai ở biên, mất tính "lõi chấp nhận").
+- float16: ép lên `float64`, gọi `fma` double, rồi làm tròn về half; chưa chứng minh được tính đúng ở mọi ca nên bắt buộc có test cấu trúc và ngẫu nhiên lớn so với `Fraction`. Có `AVX512_FP16`/ASIMD half thì dùng lệnh fused thẳng.
+- `longdouble`: `fmal` (trên MSVC trùng `float64`).
+
+**Test:** so từng bit với `math.fma` và `fractions.Fraction`, hai lần: có và không có FMA (`NPY_DISABLE_CPU_FEATURES=FMA3` cho SIMD; `GLIBC_TUNABLES=glibc.cpu.hwcaps=-FMA,-FMA4` cho libm). Ca đặc biệt, kiểu, broadcasting, `out`, `where`, chồng lấn, stride, 0-d.
