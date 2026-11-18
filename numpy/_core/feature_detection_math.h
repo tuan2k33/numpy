@@ -41,6 +41,7 @@ double log2(double);
 double pow(double, double);
 double hypot(double, double);
 double atan2(double, double);
+double fma(double, double, double);
 
 long long strtoll(const char*, char**, int);
 unsigned long long strtoull(const char*, char**, int);

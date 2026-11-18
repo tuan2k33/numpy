@@ -1,0 +1,80 @@
+#define _UMATHMODULE
+#define _MULTIARRAYMODULE
+#define NPY_NO_DEPRECATED_API NPY_API_VERSION
+
+#include "simd/simd.h"
+#include "loops_utils.h"
+#include "loops.h"
+#include "lowlevel_strided_loops.h"
+// Provides the various *_LOOP macros
+#include "fast_loop_macros.h"
+
+/*
+ * np.fma rounds once. npyv_muladd is a fused instruction only on targets that
+ * have one (on x86 without FMA3 it is a multiply followed by an add, which
+ * rounds twice), so the vector path is only compiled for those targets.
+ * Every other case, and the strided and unaligned remainder, calls the
+ * exactly rounded fma() of the math library, which uses the CPU instruction
+ * when it exists and a software routine otherwise.
+ */
+#if NPY_SIMD && (defined(NPY_HAVE_FMA3) || defined(NPY_HAVE_ASIMD))
+    #define NPY_FMA_FUSED_SIMD 1
+#else
+    #define NPY_FMA_FUSED_SIMD 0
+#endif
+
+/**begin repeat
+ * Float types
+ *  #type = npy_float, npy_double#
+ *  #TYPE = FLOAT, DOUBLE#
+ *  #sfx  = f32, f64#
+ *  #c = f, #
+ *  #VECTOR = NPY_SIMD_F32, NPY_SIMD_F64#
+ */
+NPY_NO_EXPORT void NPY_CPU_DISPATCH_CURFX(@TYPE@_fma)
+(char **args, npy_intp const *dimensions, npy_intp const *steps, void *NPY_UNUSED(func))
+{
+    npy_intp len = dimensions[0];
+    char *src0 = args[0], *src1 = args[1], *src2 = args[2], *dst = args[3];
+    const npy_intp ssrc0 = steps[0], ssrc1 = steps[1], ssrc2 = steps[2];
+    const npy_intp sdst = steps[3];
+#if NPY_FMA_FUSED_SIMD && @VECTOR@
+    // inputs are contiguous or scalars (stride 0), the output is contiguous
+    if (len > npyv_nlanes_@sfx@ &&
+        sdst == sizeof(@type@) &&
+        (ssrc0 == sizeof(@type@) || ssrc0 == 0) &&
+        (ssrc1 == sizeof(@type@) || ssrc1 == 0) &&
+        (ssrc2 == sizeof(@type@) || ssrc2 == 0) &&
+        !is_mem_overlap(src0, ssrc0, dst, sdst, len) &&
+        !is_mem_overlap(src1, ssrc1, dst, sdst, len) &&
+        !is_mem_overlap(src2, ssrc2, dst, sdst, len)
+    ) {
+        const int vstep = npyv_nlanes_u8;
+        const int hstep = npyv_nlanes_@sfx@;
+        const npy_bool bc0 = ssrc0 == 0, bc1 = ssrc1 == 0, bc2 = ssrc2 == 0;
+        const npyv_@sfx@ s0 = bc0 ? npyv_setall_@sfx@(*((@type@*)src0)) : npyv_zero_@sfx@();
+        const npyv_@sfx@ s1 = bc1 ? npyv_setall_@sfx@(*((@type@*)src1)) : npyv_zero_@sfx@();
+        const npyv_@sfx@ s2 = bc2 ? npyv_setall_@sfx@(*((@type@*)src2)) : npyv_zero_@sfx@();
+        const int v0 = bc0 ? 0 : vstep, v1 = bc1 ? 0 : vstep, v2 = bc2 ? 0 : vstep;
+        for (; len >= hstep; len -= hstep, src0 += v0, src1 += v1, src2 += v2, dst += vstep) {
+            npyv_@sfx@ a = bc0 ? s0 : npyv_load_@sfx@((const @type@*)src0);
+            npyv_@sfx@ b = bc1 ? s1 : npyv_load_@sfx@((const @type@*)src1);
+            npyv_@sfx@ c = bc2 ? s2 : npyv_load_@sfx@((const @type@*)src2);
+            npyv_store_@sfx@((@type@*)dst, npyv_muladd_@sfx@(a, b, c));
+        }
+        if (len > 0) {
+            npyv_@sfx@ a = bc0 ? s0 : npyv_load_tillz_@sfx@((const @type@*)src0, len);
+            npyv_@sfx@ b = bc1 ? s1 : npyv_load_tillz_@sfx@((const @type@*)src1, len);
+            npyv_@sfx@ c = bc2 ? s2 : npyv_load_tillz_@sfx@((const @type@*)src2, len);
+            npyv_store_till_@sfx@((@type@*)dst, len, npyv_muladd_@sfx@(a, b, c));
+        }
+        npyv_cleanup();
+        return;
+    }
+#endif
+    for (; len > 0; --len, src0 += ssrc0, src1 += ssrc1, src2 += ssrc2, dst += sdst) {
+        *((@type@ *)dst) = npy_fma@c@(
+            *((@type@ *)src0), *((@type@ *)src1), *((@type@ *)src2));
+    }
+}
+/**end repeat**/

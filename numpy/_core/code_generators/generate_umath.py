@@ -1134,7 +1134,7 @@ defdict = {
     Ufunc(3, 1, None,
           docstrings.get('numpy._core.umath.fma'),
           None,
-          TD(flts),
+          TD(flts, dispatch=[('loops_fma', 'fd')]),
           ),
 'spacing':
     Ufunc(1, 1, None,

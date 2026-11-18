@@ -245,7 +245,7 @@ mandatory_math_funcs = [
   'acos', 'atan', 'fmod', 'modf', 'frexp', 'ldexp',
   'expm1', 'log1p', 'acosh', 'asinh', 'atanh',
   'rint', 'trunc', 'exp2', 'copysign', 'nextafter', 'cbrt',
-  'log2', 'pow', 'hypot', 'atan2',
+  'log2', 'pow', 'hypot', 'atan2', 'fma',
 ]
 mandatory_complex_math_funcs = [
   'csin', 'csinh', 'ccos', 'ccosh', 'ctan', 'ctanh', 'creal', 'cimag', 'conj'
@@ -1114,6 +1114,11 @@ foreach gen_mtargets : [
       VXE, VX,
       LSX,
     ]
+  ],
+  [
+    'loops_fma.dispatch.h',
+    src_file.process('src/umath/loops_fma.dispatch.c.src'),
+    [X86_V3, ASIMD]
   ],
   [
     'loops_modulo.dispatch.h',

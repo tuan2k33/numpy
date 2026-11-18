@@ -1,3 +1,4 @@
+import itertools
 import math
 from fractions import Fraction
 
@@ -253,3 +254,65 @@ class TestFma:
         base = np.arange(24, dtype=dtype).reshape(4, 6)
         x, y, z = base[::2, ::3], base[1::2, ::3], base[::2, 1::3]
         assert_array_equal(np.fma(x, y, z), x * y + z)
+
+
+class TestFmaVectorPaths:
+    """The contiguous and broadcast-scalar loops must agree with the scalar loop."""
+
+    @staticmethod
+    def _scalar_ref(x, y, z, dtype):
+        out = np.empty(np.broadcast_shapes(np.shape(x), np.shape(y), np.shape(z)),
+                       dtype)
+        xb, yb, zb = (np.broadcast_to(np.asarray(v, dtype), out.shape)
+                      for v in (x, y, z))
+        for i in np.ndindex(out.shape):
+            out[i] = np.fma(xb[i], yb[i], zb[i])
+        return out
+
+    @pytest.mark.parametrize("dtype", [np.float32, np.float64])
+    @pytest.mark.parametrize("n", list(range(1, 40)) + [63, 64, 65, 129])
+    def test_lengths(self, dtype, n):
+        x, y, z = _samples(dtype, n, seed=n)
+        res = np.fma(x, y, z)
+        ref = self._scalar_ref(x, y, z, dtype)
+        assert res.tobytes() == ref.tobytes()
+
+    @pytest.mark.parametrize("dtype", [np.float32, np.float64])
+    @pytest.mark.parametrize("which", list(itertools.product([0, 1], repeat=3)))
+    def test_scalar_broadcast(self, dtype, which):
+        x, y, z = _samples(dtype, 37, seed=7)
+        args = [a if not w else a[0] for a, w in zip((x, y, z), which)]
+        if all(which):
+            pytest.skip("all scalars")
+        res = np.fma(*args)
+        ref = self._scalar_ref(*args, dtype)
+        assert res.dtype == dtype
+        assert res.tobytes() == ref.tobytes()
+
+    @pytest.mark.parametrize("dtype", [np.float32, np.float64])
+    def test_inplace_accumulate(self, dtype):
+        x, y, z = _samples(dtype, 50, seed=3)
+        expect = self._scalar_ref(x, y, z, dtype)
+        np.fma(x, y, z, out=z)
+        assert z.tobytes() == expect.tobytes()
+        x, y, z = _samples(dtype, 50, seed=3)
+        np.fma(x, y, z, out=x)
+        assert x.tobytes() == expect.tobytes()
+
+    @pytest.mark.parametrize("dtype", [np.float32, np.float64])
+    def test_overlapping_shifted_output(self, dtype):
+        buf = np.arange(60, dtype=dtype)
+        expect = buf[:-1].copy() * 2 + 1  # exact in floating point here
+        np.fma(buf[:-1], dtype(2), dtype(1), out=buf[1:])
+        assert_array_equal(buf[1:], expect)
+
+    @pytest.mark.parametrize("dtype", [np.float32, np.float64])
+    def test_strided_inputs_and_output(self, dtype):
+        x, y, z = _samples(dtype, 80, seed=11)
+        ref = self._scalar_ref(x[::2], y[::2], z[::2], dtype)
+        assert np.fma(x[::2], y[::2], z[::2]).tobytes() == ref.tobytes()
+        out = np.empty(80, dtype)
+        np.fma(x[::2], y[::2], z[::2], out=out[::2])
+        assert out[::2].tobytes() == ref.tobytes()
+        assert np.fma(x[::-1], y[::-1], z[::-1]).tobytes() == \
+            self._scalar_ref(x[::-1], y[::-1], z[::-1], dtype).tobytes()
