@@ -34,7 +34,7 @@ Cột "Ưu tiên": P1 = 2019 (làm trước), P2 = 2008, P3 = 1985 và các ph�
 | minimumNumber, maximumNumber | 2019 | `np.fmin/fmax`: NaN đúng, ±0 sai | sửa ±0 | P1 |
 | minimumMagnitude, maximumMagnitude, và `...MagnitudeNumber` | 2019 | không | ufunc mới `minimum_magnitude`, `maximum_magnitude`, `minimum_magnitude_number`, `maximum_magnitude_number` | P1 |
 | augmentedAddition, augmentedSubtraction, augmentedMultiplication | 2019 | không | 3 ufunc mới, mỗi cái 2 đầu ra `(hi, lo)`, kết quả làm tròn **roundTiesToZero**, không phải ties-even | P1 |
-| fusedMultiplyAdd | 2008 | không | ufunc **công khai** `np.fma(x1, x2, x3)`, thiết kế ở mục 8; làm ở branch `feat/fma` | P1 |
+| fusedMultiplyAdd | 2008 | không | ufunc **công khai** `np.fma(x1, x2, x3)`, thiết kế ở mục 8; làm ở branch `ieee754` | P1 |
 | totalOrder, totalOrderMag | 2008 | không | ufunc mới `np.total_order(x, y)` (bool) và khoá sắp xếp | P1 |
 | class: isNormal, isSubnormal, isZero, isSignMinus, isSignaling, isCanonical | 2008 | chỉ có `signbit`, `isfinite`, `isnan`, `isinf` | `np.isnormal`, `np.issubnormal`, `np.issignaling` (iszero đã có thể viết `x == 0`) | P1 |
 | compareSignaling{Less, LessEqual, Greater, GreaterEqual, ...} | 2008 | các phép so sánh không đặt invalid khi có NaN | ufunc mới `np.signaling_less` v.v., **không** đổi `<` mặc định | P3 |
@@ -131,7 +131,7 @@ Một file, tham số hoá theo (phép × dtype × lớp giá trị × bố cụ
 ## 5. Thứ tự làm
 
 0. **Nền kiểm thử**: viết `test_ieee754.py` với phần đo hành vi hiện tại, đánh dấu `xfail(strict=True)` cho các ca đã biết sai (±0 của max/min). Không đổi mã.
-1. **2019, không đổi hành vi cũ** (`fma` làm trước, branch `feat/fma`): `fma`, `total_order`, `augmented_*`, `isnormal`/`issubnormal`/`issignaling`, các biến thể `*_magnitude*`.
+1. **2019, không đổi hành vi cũ** (`fma` làm trước): `fma`, `total_order`, `augmented_*`, `isnormal`/`issubnormal`/`issignaling`, các biến thể `*_magnitude*`.
 2. **2019, đổi nhỏ**: sửa ±0 của `maximum`/`minimum`/`fmax`/`fmin` ở cả đường scalar và SIMD; gỡ `xfail`.
 3. **2008**: `ieee_remainder`, `logb`, `round_ties_away`, rà `ldexp`, tài liệu `nextup`/`nextdown`.
 4. **1985 và phần phụ**: so sánh signaling, test exhaustive chuyển đổi định dạng, test subnormal (không bật FTZ/DAZ trong build), tài liệu bảng ánh xạ.
