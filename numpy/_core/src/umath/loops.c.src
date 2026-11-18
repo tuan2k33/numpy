@@ -1453,6 +1453,7 @@ _@kind@@c@(@type@ x)
  *  #C = F, , L#
  *  #fd = 1, 1, 0#
  *  #VCHK = 1, 1, 0#
+ *  #SFX = _scalar, _scalar, #
  */
 /**begin repeat1
  * #kind = logical_and, logical_or#
@@ -1552,7 +1553,7 @@ NPY_NO_EXPORT void
  * #kind = round_ties_away, round_ties_zero#
  */
 NPY_NO_EXPORT void
-@TYPE@_@kind@(char **args, npy_intp const *dimensions, npy_intp const *steps, void *NPY_UNUSED(func))
+@TYPE@_@kind@@SFX@(char **args, npy_intp const *dimensions, npy_intp const *steps, void *NPY_UNUSED(func))
 {
     UNARY_LOOP {
         *((@type@ *)op1) = _@kind@@c@(*(@type@ *)ip1);
@@ -1561,7 +1562,7 @@ NPY_NO_EXPORT void
 /**end repeat1**/
 
 NPY_NO_EXPORT void
-@TYPE@_augmented_add(char **args, npy_intp const *dimensions, npy_intp const *steps, void *NPY_UNUSED(func))
+@TYPE@_augmented_add@SFX@(char **args, npy_intp const *dimensions, npy_intp const *steps, void *NPY_UNUSED(func))
 {
     BINARY_LOOP_TWO_OUT {
         _augmented_add@c@(*(@type@ *)ip1, *(@type@ *)ip2,
@@ -1570,7 +1571,7 @@ NPY_NO_EXPORT void
 }
 
 NPY_NO_EXPORT void
-@TYPE@_augmented_subtract(char **args, npy_intp const *dimensions, npy_intp const *steps, void *NPY_UNUSED(func))
+@TYPE@_augmented_subtract@SFX@(char **args, npy_intp const *dimensions, npy_intp const *steps, void *NPY_UNUSED(func))
 {
     BINARY_LOOP_TWO_OUT {
         _augmented_add@c@(*(@type@ *)ip1, -*(@type@ *)ip2,
@@ -1579,7 +1580,7 @@ NPY_NO_EXPORT void
 }
 
 NPY_NO_EXPORT void
-@TYPE@_augmented_multiply(char **args, npy_intp const *dimensions, npy_intp const *steps, void *NPY_UNUSED(func))
+@TYPE@_augmented_multiply@SFX@(char **args, npy_intp const *dimensions, npy_intp const *steps, void *NPY_UNUSED(func))
 {
     BINARY_LOOP_TWO_OUT {
         _augmented_multiply@c@(*(@type@ *)ip1, *(@type@ *)ip2,
@@ -2109,6 +2110,7 @@ _half_@name@(npy_half a, npy_half b)
  */
 /**begin repeat
  * #TYPE = HALF, FLOAT, DOUBLE, LONGDOUBLE#
+ * #SFX = , _scalar, _scalar, #
  * #type = npy_float, npy_float, npy_double, npy_longdouble#
  * #ISHALF = 1, 0, 0, 0#
  */
@@ -2118,7 +2120,7 @@ _half_@name@(npy_half a, npy_half b)
  * #OP = <, <=, >, >=, ==, !=#
  */
 NPY_NO_EXPORT void
-@TYPE@_@kind@(char **args, npy_intp const *dimensions, npy_intp const *steps, void *NPY_UNUSED(func))
+@TYPE@_@kind@@SFX@(char **args, npy_intp const *dimensions, npy_intp const *steps, void *NPY_UNUSED(func))
 {
     int has_nan = 0;
     BINARY_LOOP {
@@ -2146,6 +2148,7 @@ NPY_NO_EXPORT void
  */
 /**begin repeat
  * #TYPE = HALF, FLOAT, DOUBLE#
+ * #SFX = , _scalar, _scalar#
  * #U = npy_uint16, npy_uint32, npy_uint64#
  * #type = npy_float, npy_float, npy_double#
  * #c = f, f, #
@@ -2173,7 +2176,7 @@ _payload_out_@TYPE@(char *p, @U@ bits)
 }
 
 NPY_NO_EXPORT void
-@TYPE@_get_payload(char **args, npy_intp const *dimensions, npy_intp const *steps, void *NPY_UNUSED(func))
+@TYPE@_get_payload@SFX@(char **args, npy_intp const *dimensions, npy_intp const *steps, void *NPY_UNUSED(func))
 {
     UNARY_LOOP {
         @U@ u;
@@ -2194,7 +2197,7 @@ NPY_NO_EXPORT void
  * #signaling = 0, 1#
  */
 NPY_NO_EXPORT void
-@TYPE@_@kind@(char **args, npy_intp const *dimensions, npy_intp const *steps, void *NPY_UNUSED(func))
+@TYPE@_@kind@@SFX@(char **args, npy_intp const *dimensions, npy_intp const *steps, void *NPY_UNUSED(func))
 {
     UNARY_LOOP {
         const @type@ v = _payload_in_@TYPE@(ip1);
@@ -2218,12 +2221,13 @@ NPY_NO_EXPORT void
  */
 /**begin repeat
  * #TYPE = HALF, FLOAT, DOUBLE, LONGDOUBLE#
+ * #SFX = , _scalar, _scalar, #
  * #type = npy_float, npy_float, npy_double, npy_longdouble#
  * #c = f, f, , l#
  * #ISHALF = 1, 0, 0, 0#
  */
 NPY_NO_EXPORT void
-@TYPE@_ieee_remainder(char **args, npy_intp const *dimensions, npy_intp const *steps, void *NPY_UNUSED(func))
+@TYPE@_ieee_remainder@SFX@(char **args, npy_intp const *dimensions, npy_intp const *steps, void *NPY_UNUSED(func))
 {
     BINARY_LOOP {
 #if @ISHALF@
@@ -2237,7 +2241,7 @@ NPY_NO_EXPORT void
 }
 
 NPY_NO_EXPORT void
-@TYPE@_logb(char **args, npy_intp const *dimensions, npy_intp const *steps, void *NPY_UNUSED(func))
+@TYPE@_logb@SFX@(char **args, npy_intp const *dimensions, npy_intp const *steps, void *NPY_UNUSED(func))
 {
     UNARY_LOOP {
 #if @ISHALF@
@@ -2312,13 +2316,14 @@ _fpclass_LONGDOUBLE(const char *p)
 
 /**begin repeat
  * #TYPE = HALF, FLOAT, DOUBLE, LONGDOUBLE#
+ * #SFX = , _scalar, _scalar, #
  */
 /**begin repeat1
  * #kind = isnormal, issubnormal, issignaling#
  * #cls = _FPC_NORMAL, _FPC_SUBNORMAL, _FPC_SNAN#
  */
 NPY_NO_EXPORT void
-@TYPE@_@kind@(char **args, npy_intp const *dimensions, npy_intp const *steps, void *NPY_UNUSED(func))
+@TYPE@_@kind@@SFX@(char **args, npy_intp const *dimensions, npy_intp const *steps, void *NPY_UNUSED(func))
 {
     UNARY_LOOP {
         *(npy_bool *)op1 = _fpclass_@TYPE@(ip1) == @cls@;
@@ -2415,13 +2420,14 @@ _total_order_LONGDOUBLE(const char *a, const char *b, int mag)
 
 /**begin repeat
  * #TYPE = HALF, FLOAT, DOUBLE, LONGDOUBLE#
+ * #SFX = , _scalar, _scalar, #
  */
 /**begin repeat1
  * #kind = total_order, total_order_mag#
  * #mag = 0, 1#
  */
 NPY_NO_EXPORT void
-@TYPE@_@kind@(char **args, npy_intp const *dimensions, npy_intp const *steps, void *NPY_UNUSED(func))
+@TYPE@_@kind@@SFX@(char **args, npy_intp const *dimensions, npy_intp const *steps, void *NPY_UNUSED(func))
 {
     BINARY_LOOP {
         *(npy_bool *)op1 = _total_order_@TYPE@(ip1, ip2, @mag@);
@@ -2437,6 +2443,7 @@ NPY_NO_EXPORT void
  */
 /**begin repeat
  * #TYPE = HALF, FLOAT, DOUBLE, LONGDOUBLE#
+ * #SFX = , _scalar, _scalar, #
  * #type = npy_float, npy_float, npy_double, npy_longdouble#
  * #c = f, f, , l#
  * #ISHALF = 1, 0, 0, 0#
@@ -2465,7 +2472,7 @@ _@kind@_@TYPE@(@type@ x, @type@ y)
 }
 
 NPY_NO_EXPORT void
-@TYPE@_@kind@(char **args, npy_intp const *dimensions, npy_intp const *steps, void *NPY_UNUSED(func))
+@TYPE@_@kind@@SFX@(char **args, npy_intp const *dimensions, npy_intp const *steps, void *NPY_UNUSED(func))
 {
     BINARY_LOOP {
 #if @ISHALF@

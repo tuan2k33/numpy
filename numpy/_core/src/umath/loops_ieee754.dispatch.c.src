@@ -1,0 +1,641 @@
+#define _UMATHMODULE
+#define _MULTIARRAYMODULE
+#define NPY_NO_DEPRECATED_API NPY_API_VERSION
+
+#include "simd/simd.h"
+#include "loops_utils.h"
+#include "loops.h"
+#include "lowlevel_strided_loops.h"
+// Provides the various *_LOOP macros
+#include "fast_loop_macros.h"
+#include "numpy/npy_math.h"
+
+/*
+ * Vector loops of the IEEE 754 ufuncs for contiguous float32 and float64
+ * arrays. A block that needs the exact scalar treatment (NaN, overflow,
+ * underflow, ...) is recomputed by the scalar loop, so results and
+ * floating-point flags match it. Raw NaNs never reach an ordered compare:
+ * the SSE and NEON ordered compares raise invalid.
+ */
+#if NPY_SIMD && (defined(NPY_HAVE_FMA3) || defined(NPY_HAVE_ASIMD))
+    #define IEEE_FUSED 1
+#else
+    #define IEEE_FUSED 0
+#endif
+
+typedef void (*ieee_loop)(char **, npy_intp const *, npy_intp const *, void *);
+
+/* input i and output o are disjoint or identical (accumulate overlaps them) */
+#define IEEE_NOV(i, o) \
+    nomemoverlap(args[i], steps[i], args[o], steps[o], dimensions[0])
+
+static inline void
+ieee_call1(ieee_loop f, char *a, char *o, npy_intp n, npy_intp const *steps)
+{
+    char *args[2] = {a, o};
+    if (n > 0) {
+        f(args, &n, steps, NULL);
+    }
+}
+
+static inline void
+ieee_call2(ieee_loop f, char *a, char *b, char *o, npy_intp n, npy_intp const *steps)
+{
+    char *args[3] = {a, b, o};
+    if (n > 0) {
+        f(args, &n, steps, NULL);
+    }
+}
+
+static inline void
+ieee_call22(ieee_loop f, char *a, char *b, char *o1, char *o2, npy_intp n,
+            npy_intp const *steps)
+{
+    char *args[4] = {a, b, o1, o2};
+    if (n > 0) {
+        f(args, &n, steps, NULL);
+    }
+}
+
+/**begin repeat
+ * #TYPE = FLOAT, DOUBLE#
+ * #type = npy_float, npy_double#
+ * #utype = npy_uint32, npy_uint64#
+ * #sfx = f32, f64#
+ * #usfx = u32, u64#
+ * #ssfx = s32, s64#
+ * #len = 32, 64#
+ * #c = f, #
+ * #C = F, #
+ * #VECTOR = NPY_SIMD_F32, NPY_SIMD_F64#
+ * #NMAN = 23, 52#
+ * #EXPMAX = 0xff, 0x7ff#
+ * #BIAS = 127, 1023#
+ * #P = 24, 53#
+ * #EMIN = -126, -1022#
+ * #EMAX = 127, 1023#
+ * #MAGICBITS = 0x4b000000u, 0x4330000000000000ull#
+ * #NPACK = 4, 8#
+ */
+#if @VECTOR@
+#define SIGN_@sfx@ ((@utype@)1 << (@len@ - 1))
+#define EXPM_@sfx@ ((@utype@)@EXPMAX@ << @NMAN@)
+#define MANM_@sfx@ (((@utype@)1 << @NMAN@) - 1)
+#define QBIT_@sfx@ ((@utype@)1 << (@NMAN@ - 1))
+
+NPY_FINLINE npyv_@usfx@
+v_bits_@sfx@(npyv_@sfx@ x)
+{
+    return npyv_reinterpret_@usfx@_@sfx@(x);
+}
+
+NPY_FINLINE npyv_@sfx@
+v_float_@sfx@(npyv_@usfx@ u)
+{
+    return npyv_reinterpret_@sfx@_@usfx@(u);
+}
+
+NPY_FINLINE npyv_@sfx@
+v_sign_@sfx@(void)
+{
+    return v_float_@sfx@(npyv_setall_@usfx@(SIGN_@sfx@));
+}
+
+/* |x| with NaN lanes replaced by +inf, safe for ordered compares */
+NPY_FINLINE npyv_@sfx@
+v_safe_abs_@sfx@(npyv_@sfx@ x)
+{
+    return npyv_select_@sfx@(npyv_notnan_@sfx@(x), npyv_abs_@sfx@(x),
+                             npyv_setall_@sfx@(NPY_INFINITY@C@));
+}
+
+/* the float value of a small unsigned integer, exact */
+NPY_FINLINE npyv_@sfx@
+v_u2f_@sfx@(npyv_@usfx@ u)
+{
+    const npyv_@usfx@ mb = npyv_setall_@usfx@(@MAGICBITS@);
+    return npyv_sub_@sfx@(v_float_@sfx@(npyv_or_@usfx@(u, mb)), v_float_@sfx@(mb));
+}
+
+NPY_FINLINE npyv_@usfx@
+v_exp_@sfx@(npyv_@sfx@ x)
+{
+    return npyv_shri_@usfx@(npyv_and_@usfx@(v_bits_@sfx@(x),
+                            npyv_setall_@usfx@(EXPM_@sfx@)), @NMAN@);
+}
+
+#if @NPACK@ == 4
+    #define PACK_@sfx@(F, a, b, vs) npyv_pack_b8_b32( \
+        F(a, b), F(a + vs, b + vs), F(a + 2*vs, b + 2*vs), F(a + 3*vs, b + 3*vs))
+#else
+    #define PACK_@sfx@(F, a, b, vs) npyv_pack_b8_b64( \
+        F(a, b), F(a + vs, b + vs), F(a + 2*vs, b + 2*vs), F(a + 3*vs, b + 3*vs), \
+        F(a + 4*vs, b + 4*vs), F(a + 5*vs, b + 5*vs), F(a + 6*vs, b + 6*vs), \
+        F(a + 7*vs, b + 7*vs))
+#endif
+
+/* store full blocks of a bool result; a and b advance together */
+#define BOOL_BLOCKS_@sfx@(F, a, b, dst, len) do { \
+        const int vs = npyv_nlanes_@sfx@; \
+        const int bs = vs * @NPACK@; \
+        const npyv_u8 one8 = npyv_setall_u8(1); \
+        for (; len >= bs; len -= bs, a += bs, b += bs, dst += bs) { \
+            npyv_b8 m = PACK_@sfx@(F, a, b, vs); \
+            npyv_store_u8((npy_uint8 *)dst, npyv_and_u8(npyv_cvt_u8_b8(m), one8)); \
+        } \
+    } while (0)
+
+/************************** class predicates **************************/
+
+NPY_FINLINE npyv_b@len@
+m_isnormal_@sfx@(const @type@ *a, const @type@ *NPY_UNUSED(b))
+{
+    const npyv_@usfx@ e = v_exp_@sfx@(npyv_load_@sfx@(a));
+    return npyv_and_b@len@(npyv_cmpneq_@usfx@(e, npyv_zero_@usfx@()),
+                           npyv_cmpneq_@usfx@(e, npyv_setall_@usfx@(@EXPMAX@)));
+}
+
+NPY_FINLINE npyv_b@len@
+m_issubnormal_@sfx@(const @type@ *a, const @type@ *NPY_UNUSED(b))
+{
+    const npyv_@usfx@ u = v_bits_@sfx@(npyv_load_@sfx@(a));
+    const npyv_@usfx@ e = npyv_and_@usfx@(u, npyv_setall_@usfx@(EXPM_@sfx@));
+    const npyv_@usfx@ m = npyv_and_@usfx@(u, npyv_setall_@usfx@(MANM_@sfx@));
+    return npyv_and_b@len@(npyv_cmpeq_@usfx@(e, npyv_zero_@usfx@()),
+                           npyv_cmpneq_@usfx@(m, npyv_zero_@usfx@()));
+}
+
+NPY_FINLINE npyv_b@len@
+m_issignaling_@sfx@(const @type@ *a, const @type@ *NPY_UNUSED(b))
+{
+    const npyv_@usfx@ u = v_bits_@sfx@(npyv_load_@sfx@(a));
+    const npyv_@usfx@ e = npyv_and_@usfx@(u, npyv_setall_@usfx@(EXPM_@sfx@));
+    const npyv_@usfx@ m = npyv_and_@usfx@(u, npyv_setall_@usfx@(MANM_@sfx@));
+    const npyv_@usfx@ q = npyv_and_@usfx@(m, npyv_setall_@usfx@(QBIT_@sfx@));
+    return npyv_and_b@len@(
+        npyv_and_b@len@(npyv_cmpeq_@usfx@(e, npyv_setall_@usfx@(EXPM_@sfx@)),
+                        npyv_cmpneq_@usfx@(m, npyv_zero_@usfx@())),
+        npyv_cmpeq_@usfx@(q, npyv_zero_@usfx@()));
+}
+
+/**************************** total order *****************************/
+
+NPY_FINLINE npyv_@usfx@
+v_order_key_@sfx@(npyv_@sfx@ x)
+{
+    const npyv_b@len@ neg = npyv_cmplt_@ssfx@(npyv_reinterpret_@ssfx@_@sfx@(x),
+                                              npyv_zero_@ssfx@());
+    const npyv_@usfx@ flip = npyv_or_@usfx@(npyv_cvt_@usfx@_b@len@(neg),
+                                            npyv_setall_@usfx@(SIGN_@sfx@));
+    return npyv_xor_@usfx@(v_bits_@sfx@(x), flip);
+}
+
+NPY_FINLINE npyv_b@len@
+m_total_order_@sfx@(const @type@ *a, const @type@ *b)
+{
+    return npyv_cmple_@usfx@(v_order_key_@sfx@(npyv_load_@sfx@(a)),
+                             v_order_key_@sfx@(npyv_load_@sfx@(b)));
+}
+
+NPY_FINLINE npyv_b@len@
+m_total_order_mag_@sfx@(const @type@ *a, const @type@ *b)
+{
+    const npyv_@usfx@ mag = npyv_setall_@usfx@(~SIGN_@sfx@);
+    return npyv_cmple_@usfx@(
+        npyv_and_@usfx@(v_bits_@sfx@(npyv_load_@sfx@(a)), mag),
+        npyv_and_@usfx@(v_bits_@sfx@(npyv_load_@sfx@(b)), mag));
+}
+
+/************************* signaling compares *************************/
+
+/**begin repeat1
+ * #kind = signaling_less, signaling_less_equal, signaling_greater,
+ *         signaling_greater_equal, signaling_equal, signaling_not_equal#
+ * #OP = lt, le, gt, ge, eq, neq#
+ */
+NPY_FINLINE npyv_b@len@
+m_@kind@_@sfx@(const @type@ *a, const @type@ *b)
+{
+    return npyv_cmp@OP@_@sfx@(npyv_load_@sfx@(a), npyv_load_@sfx@(b));
+}
+/**end repeat1**/
+
+/*************************** rounding *********************************/
+
+/**begin repeat1
+ * #kind = round_ties_away, round_ties_zero#
+ * #CMP = cmpge, cmpgt#
+ */
+NPY_FINLINE npyv_@sfx@
+v_@kind@_@sfx@(npyv_@sfx@ x)
+{
+    const npyv_@sfx@ zero = npyv_zero_@sfx@(), one = npyv_setall_@sfx@(1);
+    const npyv_b@len@ fin = npyv_cmpneq_@usfx@(v_exp_@sfx@(x),
+                                               npyv_setall_@usfx@(@EXPMAX@));
+    const npyv_@sfx@ xs = npyv_select_@sfx@(fin, x, zero);
+    const npyv_@sfx@ t = npyv_trunc_@sfx@(xs);
+    const npyv_@sfx@ d = npyv_abs_@sfx@(npyv_sub_@sfx@(xs, t));
+    const npyv_b@len@ up = npyv_@CMP@_@sfx@(d, npyv_setall_@sfx@(0.5));
+    const npyv_@sfx@ zero_s = npyv_and_@sfx@(xs, v_sign_@sfx@());
+    const npyv_@sfx@ one_s = npyv_or_@sfx@(zero_s, one);
+    /* adding a zero of the same sign where unused keeps the sign of t and
+       keeps t + 1 from rounding for |x| >= 2**P */
+    const npyv_@sfx@ r = npyv_add_@sfx@(t, npyv_select_@sfx@(up, one_s, zero_s));
+    /* x + x on the non-finite lanes quiets a NaN, as in the scalar loop */
+    const npyv_@sfx@ xn = npyv_select_@sfx@(fin, zero, x);
+    return npyv_select_@sfx@(fin, r, npyv_add_@sfx@(xn, xn));
+}
+/**end repeat1**/
+
+/***************************** magnitude *****************************/
+
+/**begin repeat1
+ * #kind = maximum_magnitude, minimum_magnitude, maximum_magnitude_number,
+ *         minimum_magnitude_number#
+ * #is_max = 1, 0, 1, 0#
+ * #skip_nan = 0, 0, 1, 1#
+ */
+NPY_FINLINE npyv_@sfx@
+v_@kind@_@sfx@(npyv_@sfx@ x, npyv_@sfx@ y)
+{
+    const npyv_@sfx@ zero = npyv_zero_@sfx@();
+    const npyv_b@len@ okx = npyv_notnan_@sfx@(x), oky = npyv_notnan_@sfx@(y);
+    const npyv_b@len@ ok = npyv_and_b@len@(okx, oky);
+    const npyv_@sfx@ ax = npyv_select_@sfx@(okx, npyv_abs_@sfx@(x), zero);
+    const npyv_@sfx@ ay = npyv_select_@sfx@(oky, npyv_abs_@sfx@(y), zero);
+    const npyv_b@len@ gt = npyv_cmpgt_@sfx@(ax, ay), lt = npyv_cmplt_@sfx@(ax, ay);
+#if @is_max@
+    /* equal magnitudes: the bitwise and keeps the positive one */
+    const npyv_@sfx@ r = npyv_select_@sfx@(gt, x,
+                             npyv_select_@sfx@(lt, y, npyv_and_@sfx@(x, y)));
+#else
+    const npyv_@sfx@ r = npyv_select_@sfx@(gt, y,
+                             npyv_select_@sfx@(lt, x, npyv_or_@sfx@(x, y)));
+#endif
+#if @skip_nan@
+    const npyv_@sfx@ nanres = npyv_select_@sfx@(oky, y, x);
+#else
+    const npyv_b@len@ bad = npyv_not_b@len@(ok);
+    const npyv_@sfx@ nanres = npyv_add_@sfx@(npyv_select_@sfx@(bad, x, zero),
+                                             npyv_select_@sfx@(bad, y, zero));
+#endif
+    return npyv_select_@sfx@(ok, r, nanres);
+}
+/**end repeat1**/
+
+/******************************* logb ********************************/
+
+NPY_FINLINE npyv_@sfx@
+v_logb_@sfx@(npyv_@sfx@ x, npyv_b@len@ *zero_out)
+{
+    const npyv_@usfx@ e = v_exp_@sfx@(x);
+    const npyv_@usfx@ mag = npyv_and_@usfx@(v_bits_@sfx@(x),
+                                            npyv_setall_@usfx@(~SIGN_@sfx@));
+    const npyv_b@len@ sub = npyv_cmpeq_@usfx@(e, npyv_zero_@usfx@());
+    const npyv_b@len@ special = npyv_cmpeq_@usfx@(e, npyv_setall_@usfx@(@EXPMAX@));
+    const npyv_b@len@ zero = npyv_cmpeq_@usfx@(mag, npyv_zero_@usfx@());
+    const npyv_b@len@ inf = npyv_cmpeq_@usfx@(mag, npyv_setall_@usfx@(EXPM_@sfx@));
+    /* scale subnormals by 2**P (exact); NaN * 1 is quieted */
+    const npyv_@sfx@ scale = npyv_select_@sfx@(sub,
+        npyv_setall_@sfx@(npy_ldexp@c@(1, @P@)), npyv_setall_@sfx@(1));
+    const npyv_@sfx@ xs = npyv_mul_@sfx@(x, scale);
+    const npyv_@sfx@ off = npyv_select_@sfx@(sub,
+        npyv_setall_@sfx@(@BIAS@ + @P@), npyv_setall_@sfx@(@BIAS@));
+    npyv_@sfx@ r = npyv_sub_@sfx@(v_u2f_@sfx@(v_exp_@sfx@(xs)), off);
+    r = npyv_select_@sfx@(special, xs, r);
+    r = npyv_select_@sfx@(inf, npyv_setall_@sfx@(NPY_INFINITY@C@), r);
+    r = npyv_select_@sfx@(zero, npyv_setall_@sfx@(-NPY_INFINITY@C@), r);
+    *zero_out = zero;
+    return r;
+}
+
+/****************************** payload ******************************/
+
+NPY_FINLINE npyv_@sfx@
+v_get_payload_@sfx@(npyv_@sfx@ x)
+{
+    const npyv_@usfx@ u = v_bits_@sfx@(x);
+    const npyv_@usfx@ e = npyv_and_@usfx@(u, npyv_setall_@usfx@(EXPM_@sfx@));
+    const npyv_@usfx@ m = npyv_and_@usfx@(u, npyv_setall_@usfx@(MANM_@sfx@));
+    const npyv_b@len@ isnan = npyv_and_b@len@(
+        npyv_cmpeq_@usfx@(e, npyv_setall_@usfx@(EXPM_@sfx@)),
+        npyv_cmpneq_@usfx@(m, npyv_zero_@usfx@()));
+    const npyv_@usfx@ p = npyv_and_@usfx@(m, npyv_setall_@usfx@(QBIT_@sfx@ - 1));
+    return npyv_select_@sfx@(isnan, v_u2f_@sfx@(p), npyv_setall_@sfx@(-1));
+}
+
+/**begin repeat1
+ * #kind = set_payload, set_payload_signaling#
+ * #signaling = 0, 1#
+ */
+NPY_FINLINE npyv_@sfx@
+v_@kind@_@sfx@(npyv_@sfx@ v)
+{
+    const npyv_@sfx@ zero = npyv_zero_@sfx@();
+    npyv_b@len@ ok = npyv_notnan_@sfx@(v);
+    const npyv_@sfx@ vs = npyv_select_@sfx@(ok, v, zero);
+    ok = npyv_and_b@len@(ok, npyv_cmpge_@sfx@(vs, npyv_setall_@sfx@(@signaling@)));
+    ok = npyv_and_b@len@(ok, npyv_cmplt_@sfx@(vs,
+             npyv_setall_@sfx@((@type@)QBIT_@sfx@)));
+    ok = npyv_and_b@len@(ok, npyv_cmpeq_@sfx@(vs, npyv_trunc_@sfx@(vs)));
+    const npyv_@sfx@ vm = npyv_select_@sfx@(ok, vs, zero);
+    const npyv_@usfx@ mb = npyv_setall_@usfx@(@MAGICBITS@);
+    const npyv_@usfx@ pay = npyv_and_@usfx@(
+        v_bits_@sfx@(npyv_add_@sfx@(vm, v_float_@sfx@(mb))),
+        npyv_setall_@usfx@(MANM_@sfx@));
+    const npyv_@usfx@ bits = npyv_or_@usfx@(pay, npyv_setall_@usfx@(
+        EXPM_@sfx@ | (@signaling@ ? 0 : QBIT_@sfx@)));
+    return npyv_select_@sfx@(ok, v_float_@sfx@(bits), zero);
+}
+/**end repeat1**/
+
+/***************************** augmented *****************************/
+
+/* ties-to-even (s, exact error e) -> ties-toward-zero (h, t), see loops.c.src */
+NPY_FINLINE void
+v_augmented_finish_@sfx@(npyv_@sfx@ s, npyv_@sfx@ e, npyv_@sfx@ *h, npyv_@sfx@ *t)
+{
+    const npyv_@sfx@ zero = npyv_zero_@sfx@(), sign = v_sign_@sfx@();
+    const npyv_@sfx@ e2 = npyv_add_@sfx@(e, e);
+    const npyv_@sfx@ s2 = npyv_add_@sfx@(s, e2);
+    const npyv_b@len@ tie = npyv_and_b@len@(npyv_cmpneq_@sfx@(e, zero),
+        npyv_and_b@len@(npyv_cmpeq_@sfx@(npyv_sub_@sfx@(s2, s), e2),
+                        npyv_cmplt_@sfx@(npyv_abs_@sfx@(s2), npyv_abs_@sfx@(s))));
+    const npyv_@sfx@ hh = npyv_select_@sfx@(tie, s2, s);
+    npyv_@sfx@ tt = npyv_select_@sfx@(tie, npyv_xor_@sfx@(e, sign), e);
+    tt = npyv_select_@sfx@(npyv_cmpeq_@sfx@(tt, zero), npyv_and_@sfx@(hh, sign), tt);
+    *h = hh;
+    *t = tt;
+}
+#endif  // @VECTOR@
+
+/*************************** ufunc loops *****************************/
+
+/**begin repeat1
+ * #kind = isnormal, issubnormal, issignaling#
+ */
+NPY_NO_EXPORT void NPY_CPU_DISPATCH_CURFX(@TYPE@_@kind@)
+(char **args, npy_intp const *dimensions, npy_intp const *steps, void *func)
+{
+#if @VECTOR@
+    if (steps[0] == sizeof(@type@) && steps[1] == 1 && IEEE_NOV(0, 1)) {
+        npy_intp len = dimensions[0];
+        const @type@ *a = (const @type@ *)args[0], *b = a;
+        npy_bool *dst = (npy_bool *)args[1];
+        BOOL_BLOCKS_@sfx@(m_@kind@_@sfx@, a, b, dst, len);
+        ieee_call1(@TYPE@_@kind@_scalar, (char *)a, (char *)dst, len, steps);
+        return;
+    }
+#endif
+    @TYPE@_@kind@_scalar(args, dimensions, steps, func);
+}
+/**end repeat1**/
+
+/**begin repeat1
+ * #kind = total_order, total_order_mag, signaling_less, signaling_less_equal,
+ *         signaling_greater, signaling_greater_equal, signaling_equal,
+ *         signaling_not_equal#
+ * #signaling = 0, 0, 1, 1, 1, 1, 1, 1#
+ */
+NPY_NO_EXPORT void NPY_CPU_DISPATCH_CURFX(@TYPE@_@kind@)
+(char **args, npy_intp const *dimensions, npy_intp const *steps, void *func)
+{
+#if @VECTOR@
+    if (steps[0] == sizeof(@type@) && steps[1] == sizeof(@type@) && steps[2] == 1 &&
+            IEEE_NOV(0, 2) && IEEE_NOV(1, 2)) {
+        npy_intp len = dimensions[0];
+        const @type@ *a = (const @type@ *)args[0], *b = (const @type@ *)args[1];
+        npy_bool *dst = (npy_bool *)args[2];
+#if @signaling@
+        /* any NaN raises invalid; the scalar tail raises it for its part */
+        const @type@ *na = a, *nb = b;
+        npy_intp nlen = len - len % (npyv_nlanes_@sfx@ * @NPACK@);
+        int has_nan = 0;
+        for (; nlen > 0; nlen -= npyv_nlanes_@sfx@, na += npyv_nlanes_@sfx@,
+                         nb += npyv_nlanes_@sfx@) {
+            const npyv_b@len@ ok = npyv_and_b@len@(
+                npyv_notnan_@sfx@(npyv_load_@sfx@(na)),
+                npyv_notnan_@sfx@(npyv_load_@sfx@(nb)));
+            has_nan |= npyv_any_b@len@(npyv_not_b@len@(ok));
+        }
+#endif
+        BOOL_BLOCKS_@sfx@(m_@kind@_@sfx@, a, b, dst, len);
+#if @signaling@
+        if (has_nan) {
+            npy_set_floatstatus_invalid();
+        }
+#endif
+        ieee_call2(@TYPE@_@kind@_scalar, (char *)a, (char *)b, (char *)dst, len, steps);
+        return;
+    }
+#endif
+    @TYPE@_@kind@_scalar(args, dimensions, steps, func);
+}
+/**end repeat1**/
+
+/**begin repeat1
+ * #kind = round_ties_away, round_ties_zero, get_payload, set_payload,
+ *         set_payload_signaling#
+ */
+NPY_NO_EXPORT void NPY_CPU_DISPATCH_CURFX(@TYPE@_@kind@)
+(char **args, npy_intp const *dimensions, npy_intp const *steps, void *func)
+{
+#if @VECTOR@
+    if (steps[0] == sizeof(@type@) && steps[1] == sizeof(@type@) && IEEE_NOV(0, 1)) {
+        npy_intp len = dimensions[0];
+        const @type@ *src = (const @type@ *)args[0];
+        @type@ *dst = (@type@ *)args[1];
+        const int vs = npyv_nlanes_@sfx@;
+        for (; len >= vs; len -= vs, src += vs, dst += vs) {
+            npyv_store_@sfx@(dst, v_@kind@_@sfx@(npyv_load_@sfx@(src)));
+        }
+        ieee_call1(@TYPE@_@kind@_scalar, (char *)src, (char *)dst, len, steps);
+        return;
+    }
+#endif
+    @TYPE@_@kind@_scalar(args, dimensions, steps, func);
+}
+/**end repeat1**/
+
+NPY_NO_EXPORT void NPY_CPU_DISPATCH_CURFX(@TYPE@_logb)
+(char **args, npy_intp const *dimensions, npy_intp const *steps, void *func)
+{
+#if @VECTOR@
+    if (steps[0] == sizeof(@type@) && steps[1] == sizeof(@type@) && IEEE_NOV(0, 1)) {
+        npy_intp len = dimensions[0];
+        const @type@ *src = (const @type@ *)args[0];
+        @type@ *dst = (@type@ *)args[1];
+        const int vs = npyv_nlanes_@sfx@;
+        int has_zero = 0;
+        for (; len >= vs; len -= vs, src += vs, dst += vs) {
+            npyv_b@len@ zero;
+            npyv_store_@sfx@(dst, v_logb_@sfx@(npyv_load_@sfx@(src), &zero));
+            has_zero |= npyv_any_b@len@(zero);
+        }
+        if (has_zero) {
+            npy_set_floatstatus_divbyzero();
+        }
+        ieee_call1(@TYPE@_logb_scalar, (char *)src, (char *)dst, len, steps);
+        return;
+    }
+#endif
+    @TYPE@_logb_scalar(args, dimensions, steps, func);
+}
+
+/**begin repeat1
+ * #kind = maximum_magnitude, minimum_magnitude, maximum_magnitude_number,
+ *         minimum_magnitude_number#
+ */
+NPY_NO_EXPORT void NPY_CPU_DISPATCH_CURFX(@TYPE@_@kind@)
+(char **args, npy_intp const *dimensions, npy_intp const *steps, void *func)
+{
+#if @VECTOR@
+    if (steps[0] == sizeof(@type@) && steps[1] == sizeof(@type@) &&
+            steps[2] == sizeof(@type@) && IEEE_NOV(0, 2) && IEEE_NOV(1, 2)) {
+        npy_intp len = dimensions[0];
+        const @type@ *a = (const @type@ *)args[0], *b = (const @type@ *)args[1];
+        @type@ *dst = (@type@ *)args[2];
+        const int vs = npyv_nlanes_@sfx@;
+        for (; len >= vs; len -= vs, a += vs, b += vs, dst += vs) {
+            npyv_store_@sfx@(dst, v_@kind@_@sfx@(npyv_load_@sfx@(a),
+                                                 npyv_load_@sfx@(b)));
+        }
+        ieee_call2(@TYPE@_@kind@_scalar, (char *)a, (char *)b, (char *)dst, len, steps);
+        return;
+    }
+#endif
+    @TYPE@_@kind@_scalar(args, dimensions, steps, func);
+}
+/**end repeat1**/
+
+/**begin repeat1
+ * #kind = augmented_add, augmented_subtract, augmented_multiply#
+ * #sub = 0, 1, 0#
+ * #mul = 0, 0, 1#
+ */
+NPY_NO_EXPORT void NPY_CPU_DISPATCH_CURFX(@TYPE@_@kind@)
+(char **args, npy_intp const *dimensions, npy_intp const *steps, void *func)
+{
+#if @VECTOR@ && (!@mul@ || IEEE_FUSED)
+    if (steps[0] == sizeof(@type@) && steps[1] == sizeof(@type@) &&
+            steps[2] == sizeof(@type@) && steps[3] == sizeof(@type@) &&
+            IEEE_NOV(0, 2) && IEEE_NOV(1, 2) && IEEE_NOV(0, 3) && IEEE_NOV(1, 3) &&
+            nomemoverlap(args[2], steps[2], args[3], steps[3], dimensions[0])) {
+        npy_intp len = dimensions[0];
+        const @type@ *a = (const @type@ *)args[0], *b = (const @type@ *)args[1];
+        @type@ *oh = (@type@ *)args[2], *ot = (@type@ *)args[3];
+        const int vs = npyv_nlanes_@sfx@;
+#if @mul@
+        const npyv_@sfx@ lim = npyv_setall_@sfx@(npy_ldexp@c@(1, @EMAX@ / 2));
+        const npyv_@sfx@ tiny = npyv_setall_@sfx@(npy_ldexp@c@(1, @EMIN@ + @P@));
+#else
+        const npyv_@sfx@ lim = npyv_setall_@sfx@(npy_ldexp@c@(1, @EMAX@ - 1));
+#endif
+        for (; len >= vs; len -= vs, a += vs, b += vs, oh += vs, ot += vs) {
+            npyv_@sfx@ x = npyv_load_@sfx@(a), y = npyv_load_@sfx@(b);
+#if @sub@
+            y = npyv_xor_@sfx@(y, v_sign_@sfx@());
+#endif
+            npyv_b@len@ ok = npyv_and_b@len@(
+                npyv_cmplt_@sfx@(v_safe_abs_@sfx@(x), lim),
+                npyv_cmplt_@sfx@(v_safe_abs_@sfx@(y), lim));
+            npyv_@sfx@ s, e, h, t;
+            if (npyv_any_b@len@(npyv_not_b@len@(ok))) {
+                goto scalar_block;
+            }
+#if @mul@
+            s = npyv_mul_@sfx@(x, y);
+            if (npyv_any_b@len@(npyv_not_b@len@(
+                    npyv_cmpge_@sfx@(npyv_abs_@sfx@(s), tiny)))) {
+                goto scalar_block;
+            }
+            e = npyv_muladd_@sfx@(x, y, npyv_xor_@sfx@(s, v_sign_@sfx@()));
+#else
+            {
+                s = npyv_add_@sfx@(x, y);
+                const npyv_@sfx@ bb = npyv_sub_@sfx@(s, x);
+                e = npyv_add_@sfx@(npyv_sub_@sfx@(x, npyv_sub_@sfx@(s, bb)),
+                                   npyv_sub_@sfx@(y, bb));
+            }
+#endif
+            v_augmented_finish_@sfx@(s, e, &h, &t);
+            npyv_store_@sfx@(oh, h);
+            npyv_store_@sfx@(ot, t);
+            continue;
+        scalar_block:
+            ieee_call22(@TYPE@_@kind@_scalar, (char *)a, (char *)b, (char *)oh,
+                        (char *)ot, vs, steps);
+        }
+        ieee_call22(@TYPE@_@kind@_scalar, (char *)a, (char *)b, (char *)oh,
+                    (char *)ot, len, steps);
+        return;
+    }
+#endif
+    @TYPE@_@kind@_scalar(args, dimensions, steps, func);
+}
+/**end repeat1**/
+
+NPY_NO_EXPORT void NPY_CPU_DISPATCH_CURFX(@TYPE@_ieee_remainder)
+(char **args, npy_intp const *dimensions, npy_intp const *steps, void *func)
+{
+#if @VECTOR@ && IEEE_FUSED
+    if (steps[0] == sizeof(@type@) && steps[1] == sizeof(@type@) &&
+            steps[2] == sizeof(@type@) && IEEE_NOV(0, 2) && IEEE_NOV(1, 2)) {
+        npy_intp len = dimensions[0];
+        const @type@ *a = (const @type@ *)args[0], *b = (const @type@ *)args[1];
+        @type@ *dst = (@type@ *)args[2];
+        const int vs = npyv_nlanes_@sfx@;
+        const npyv_@sfx@ one = npyv_setall_@sfx@(1), sign = v_sign_@sfx@();
+        const npyv_@ssfx@ emax = npyv_setall_@ssfx@(@EXPMAX@);
+        /* the division and rint are inexact, the remainder itself is not */
+        const int had_inexact = npy_get_floatstatus_inexact(NULL);
+        for (; len >= vs; len -= vs, a += vs, b += vs, dst += vs) {
+            const npyv_@sfx@ x = npyv_load_@sfx@(a), y = npyv_load_@sfx@(b);
+            const npyv_@ssfx@ ex = npyv_reinterpret_@ssfx@_@usfx@(v_exp_@sfx@(x));
+            const npyv_@ssfx@ ey = npyv_reinterpret_@ssfx@_@usfx@(v_exp_@sfx@(y));
+            const npyv_@ssfx@ d = npyv_sub_@ssfx@(ex, ey);
+            /* |x| < |y| / 2: the result is x */
+            const npyv_b@len@ small = npyv_cmplt_@ssfx@(d, npyv_setall_@ssfx@(-1));
+            /* |x / y| < 2**(P - 3): the quotient rounds to the right integer
+               unless it is near a midpoint, which the check below catches */
+            const npyv_b@len@ quot = npyv_cmple_@ssfx@(d, npyv_setall_@ssfx@(@P@ - 4));
+            npyv_b@len@ ok = npyv_and_b@len@(
+                npyv_cmpneq_@ssfx@(ex, emax),
+                npyv_and_b@len@(npyv_cmpgt_@ssfx@(ey, npyv_zero_@ssfx@()),
+                                npyv_cmplt_@ssfx@(ey, npyv_sub_@ssfx@(emax,
+                                                  npyv_setall_@ssfx@(1)))));
+            ok = npyv_and_b@len@(ok, quot);
+            if (npyv_any_b@len@(npyv_not_b@len@(ok))) {
+                goto scalar_block;
+            }
+            {
+                const npyv_b@len@ path = npyv_not_b@len@(small);
+                const npyv_@sfx@ xs = npyv_select_@sfx@(path, x, one);
+                const npyv_@sfx@ ys = npyv_select_@sfx@(path, y, one);
+                const npyv_@sfx@ n = npyv_rint_@sfx@(npyv_div_@sfx@(xs, ys));
+                npyv_@sfx@ r = npyv_muladd_@sfx@(npyv_xor_@sfx@(n, sign), ys, xs);
+                const npyv_@sfx@ ar = npyv_abs_@sfx@(r);
+                if (npyv_any_b@len@(npyv_not_b@len@(npyv_cmplt_@sfx@(
+                        npyv_add_@sfx@(ar, ar), npyv_abs_@sfx@(ys))))) {
+                    goto scalar_block;
+                }
+                r = npyv_select_@sfx@(npyv_cmpeq_@sfx@(r, npyv_zero_@sfx@()),
+                                      npyv_and_@sfx@(xs, sign), r);
+                npyv_store_@sfx@(dst, npyv_select_@sfx@(small, x, r));
+                continue;
+            }
+        scalar_block:
+            ieee_call2(@TYPE@_ieee_remainder_scalar, (char *)a, (char *)b,
+                       (char *)dst, vs, steps);
+        }
+        if (!had_inexact) {
+            npy_clear_floatstatus_inexact();
+        }
+        ieee_call2(@TYPE@_ieee_remainder_scalar, (char *)a, (char *)b,
+                   (char *)dst, len, steps);
+        return;
+    }
+#endif
+    @TYPE@_ieee_remainder_scalar(args, dimensions, steps, func);
+}
+/**end repeat**/

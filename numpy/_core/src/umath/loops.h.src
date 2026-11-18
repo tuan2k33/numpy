@@ -351,6 +351,25 @@ NPY_CPU_DISPATCH_DECLARE(NPY_NO_EXPORT void @TYPE@_fma, (
 ))
 /**end repeat**/
 
+#include "loops_ieee754.dispatch.h"
+/**begin repeat
+ *  #TYPE = FLOAT, DOUBLE#
+ */
+/**begin repeat1
+ * #kind = round_ties_away, round_ties_zero, signaling_less, signaling_less_equal,
+ *         signaling_greater, signaling_greater_equal, signaling_equal,
+ *         signaling_not_equal, get_payload, set_payload, set_payload_signaling,
+ *         ieee_remainder, logb, total_order, total_order_mag, isnormal,
+ *         issubnormal, issignaling, maximum_magnitude, minimum_magnitude,
+ *         maximum_magnitude_number, minimum_magnitude_number, augmented_add,
+ *         augmented_subtract, augmented_multiply#
+ */
+NPY_CPU_DISPATCH_DECLARE(NPY_NO_EXPORT void @TYPE@_@kind@, (
+    char **args, npy_intp const *dimensions, npy_intp const *steps, void *NPY_UNUSED(func)
+))
+/**end repeat1**/
+/**end repeat**/
+
 #include "loops_trigonometric.dispatch.h"
 /**begin repeat
  *  #TYPE = FLOAT, DOUBLE#
@@ -446,55 +465,21 @@ NPY_NO_EXPORT void
 #endif
 
 /**begin repeat1
- * #kind = round_ties_away, round_ties_zero#
+ * #kind = round_ties_away, round_ties_zero, signaling_less, signaling_less_equal,
+ *         signaling_greater, signaling_greater_equal, signaling_equal,
+ *         signaling_not_equal, get_payload, set_payload, set_payload_signaling,
+ *         ieee_remainder, logb, total_order, total_order_mag, isnormal,
+ *         issubnormal, issignaling, maximum_magnitude, minimum_magnitude,
+ *         maximum_magnitude_number, minimum_magnitude_number, augmented_add,
+ *         augmented_subtract, augmented_multiply#
  */
+#if @fd@
+NPY_NO_EXPORT void
+@TYPE@_@kind@_scalar(char **args, npy_intp const *dimensions, npy_intp const *steps, void *NPY_UNUSED(func));
+#else
 NPY_NO_EXPORT void
 @TYPE@_@kind@(char **args, npy_intp const *dimensions, npy_intp const *steps, void *NPY_UNUSED(func));
-/**end repeat1**/
-
-/**begin repeat1
- * #kind = signaling_less, signaling_less_equal, signaling_greater,
- *         signaling_greater_equal, signaling_equal, signaling_not_equal,
- *         get_payload, set_payload, set_payload_signaling#
- */
-NPY_NO_EXPORT void
-@TYPE@_@kind@(char **args, npy_intp const *dimensions, npy_intp const *steps, void *NPY_UNUSED(func));
-/**end repeat1**/
-
-/**begin repeat1
- * #kind = ieee_remainder, logb#
- */
-NPY_NO_EXPORT void
-@TYPE@_@kind@(char **args, npy_intp const *dimensions, npy_intp const *steps, void *NPY_UNUSED(func));
-/**end repeat1**/
-
-/**begin repeat1
- * #kind = total_order, total_order_mag#
- */
-NPY_NO_EXPORT void
-@TYPE@_@kind@(char **args, npy_intp const *dimensions, npy_intp const *steps, void *NPY_UNUSED(func));
-/**end repeat1**/
-
-/**begin repeat1
- * #kind = isnormal, issubnormal, issignaling#
- */
-NPY_NO_EXPORT void
-@TYPE@_@kind@(char **args, npy_intp const *dimensions, npy_intp const *steps, void *NPY_UNUSED(func));
-/**end repeat1**/
-
-/**begin repeat1
- * #kind = maximum_magnitude, minimum_magnitude, maximum_magnitude_number,
- *         minimum_magnitude_number#
- */
-NPY_NO_EXPORT void
-@TYPE@_@kind@(char **args, npy_intp const *dimensions, npy_intp const *steps, void *NPY_UNUSED(func));
-/**end repeat1**/
-
-/**begin repeat1
- * #kind = augmented_add, augmented_subtract, augmented_multiply#
- */
-NPY_NO_EXPORT void
-@TYPE@_@kind@(char **args, npy_intp const *dimensions, npy_intp const *steps, void *NPY_UNUSED(func));
+#endif
 /**end repeat1**/
 
 /**begin repeat1

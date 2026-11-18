@@ -1121,6 +1121,11 @@ foreach gen_mtargets : [
     [X86_V3, ASIMD]
   ],
   [
+    'loops_ieee754.dispatch.h',
+    src_file.process('src/umath/loops_ieee754.dispatch.c.src'),
+    [X86_V3, ASIMD]
+  ],
+  [
     'loops_modulo.dispatch.h',
     src_file.process('src/umath/loops_modulo.dispatch.c.src'),
     [
