@@ -15,22 +15,32 @@
 // signed/unsigned int
 #define scalar_max_i(A, B) ((A > B) ? A : B)
 #define scalar_min_i(A, B) ((A < B) ? A : B)
-// fp, propagates NaNs
-#define scalar_max(A, B) ((A >= B || npy_isnan(A)) ? A : B)
+// fp, propagates NaNs, -0 < +0
+#define scalar_max(A, B) \
+    (((A) > (B) || npy_isnan(A)) ? (A) : \
+     (((A) < (B) || npy_isnan(B)) ? (B) : (npy_signbit(A) ? (B) : (A))))
 #define scalar_max_f scalar_max
 #define scalar_max_d scalar_max
 #define scalar_max_l scalar_max
-#define scalar_min(A, B) ((A <= B || npy_isnan(A)) ? A : B)
+#define scalar_min(A, B) \
+    (((A) < (B) || npy_isnan(A)) ? (A) : \
+     (((A) > (B) || npy_isnan(B)) ? (B) : (npy_signbit(A) ? (A) : (B))))
 #define scalar_min_f scalar_min
 #define scalar_min_d scalar_min
 #define scalar_min_l scalar_min
-// fp, ignores NaNs
-#define scalar_maxp_f fmaxf
-#define scalar_maxp_d fmax
-#define scalar_maxp_l fmaxl
-#define scalar_minp_f fminf
-#define scalar_minp_d fmin
-#define scalar_minp_l fminl
+// fp, ignores NaNs, -0 < +0
+#define scalar_maxp(A, B) \
+    (((A) > (B) || npy_isnan(B)) ? (A) : \
+     (((A) < (B) || npy_isnan(A)) ? (B) : (npy_signbit(A) ? (B) : (A))))
+#define scalar_minp(A, B) \
+    (((A) < (B) || npy_isnan(B)) ? (A) : \
+     (((A) > (B) || npy_isnan(A)) ? (B) : (npy_signbit(A) ? (A) : (B))))
+#define scalar_maxp_f scalar_maxp
+#define scalar_maxp_d scalar_maxp
+#define scalar_maxp_l scalar_maxp
+#define scalar_minp_f scalar_minp
+#define scalar_minp_d scalar_minp
+#define scalar_minp_l scalar_minp
 
 // special optimization for fp scalars propagates NaNs
 // since there're no C99 support for it
@@ -44,6 +54,7 @@
  */
 /**begin repeat1
  * #op = max, min#
+ * #zop = and, or#
  * #neon_instr = fmax, fmin#
  */
 #ifdef NPY_HAVE_SSE2
@@ -59,6 +70,10 @@ NPY_FINLINE @type@ scalar_@op@_@c_sfx@(@type@ a, @type@ b) {
     #else
     rv = _mm_xor_p@isa_sfx@(va, _mm_and_p@isa_sfx@(_mm_xor_p@isa_sfx@(va, rv), nn));
     #endif
+    // equal operands: pick the sign-aware bit pattern so that -0 < +0
+    @sse_type@ eq = _mm_cmpeq_s@isa_sfx@(va, vb);
+    @sse_type@ zf = _mm_@zop@_p@isa_sfx@(va, vb);
+    rv = _mm_or_p@isa_sfx@(_mm_and_p@isa_sfx@(eq, zf), _mm_andnot_p@isa_sfx@(eq, rv));
     return _mm_cvts@isa_sfx@_@sfx@(rv);
 }
 #endif // SSE2
@@ -88,6 +103,33 @@ NPY_FINLINE @type@ scalar_@op@_@c_sfx@(@type@ a, @type@ b) {
 #endif
 
 /*******************************************************************************
+ ** fp vector min/max with -0 < +0
+ ******************************************************************************/
+/**begin repeat
+ * #sfx = f32, f64#
+ * #simd_chk = NPY_SIMD_F32, NPY_SIMD_F64#
+ * #scalar_sfx = f, d#
+ */
+#if @simd_chk@
+/**begin repeat1
+ * #op = max, min, maxp, minp#
+ * #kind = maxn, minn, maxp, minp#
+ * #zop = and, or, and, or#
+ */
+NPY_FINLINE npyv_@sfx@
+simd_@op@z_@sfx@(npyv_@sfx@ a, npyv_@sfx@ b)
+{
+    npyv_@sfx@ r = npyv_@kind@_@sfx@(a, b);
+#ifndef NPY_HAVE_ASIMD // FMAX/FMIN already order the zeros
+    r = npyv_select_@sfx@(npyv_cmpeq_@sfx@(a, b), npyv_@zop@_@sfx@(a, b), r);
+#endif
+    return r;
+}
+/**end repeat1**/
+#endif
+/**end repeat**/
+
+/*******************************************************************************
  ** Defining the SIMD kernels
  ******************************************************************************/
 /**begin repeat
@@ -103,12 +145,17 @@ NPY_FINLINE @type@ scalar_@op@_@c_sfx@(@type@ a, @type@ b) {
 #define SCALAR_OP scalar_@intrin@_@scalar_sfx@
 #if @simd_chk@ && (!@fp_only@ || (@is_fp@ && @fp_only@))
 
-#if @is_fp@ && !@fp_only@
-    #define V_INTRIN npyv_@intrin@n_@sfx@ // propagates NaNs
-    #define V_REDUCE_INTRIN npyv_reduce_@intrin@n_@sfx@
+#if @is_fp@
+    #define V_INTRIN simd_@intrin@z_@sfx@
 #else
     #define V_INTRIN npyv_@intrin@_@sfx@
-    #define V_REDUCE_INTRIN npyv_reduce_@intrin@_@sfx@
+#endif
+#if @is_fp@ && !@fp_only@
+    #define V_RAW npyv_@intrin@n_@sfx@ // propagates NaNs
+    #define V_RAW_REDUCE npyv_reduce_@intrin@n_@sfx@
+#else
+    #define V_RAW npyv_@intrin@_@sfx@
+    #define V_RAW_REDUCE npyv_reduce_@intrin@_@sfx@
 #endif
 
 // contiguous input.
@@ -118,6 +165,10 @@ simd_reduce_c_@intrin@_@sfx@(const npyv_lanetype_@sfx@ *ip, npyv_lanetype_@sfx@ 
     if (len < 1) {
         return;
     }
+#if @is_fp@
+    const npyv_lanetype_@sfx@ *ip0 = ip;
+    const npy_intp len0 = len;
+#endif
     const int vstep = npyv_nlanes_@sfx@;
     const int wstep = vstep*8;
     npyv_@sfx@ acc = npyv_setall_@sfx@(op1[0]);
@@ -135,21 +186,30 @@ simd_reduce_c_@intrin@_@sfx@(const npyv_lanetype_@sfx@ *ip, npyv_lanetype_@sfx@ 
         npyv_@sfx@ v6 = npyv_load_@sfx@(ip + vstep * 6);
         npyv_@sfx@ v7 = npyv_load_@sfx@(ip + vstep * 7);
 
-        npyv_@sfx@ r01 = V_INTRIN(v0, v1);
-        npyv_@sfx@ r23 = V_INTRIN(v2, v3);
-        npyv_@sfx@ r45 = V_INTRIN(v4, v5);
-        npyv_@sfx@ r67 = V_INTRIN(v6, v7);
-        acc = V_INTRIN(acc, V_INTRIN(V_INTRIN(r01, r23), V_INTRIN(r45, r67)));
+        npyv_@sfx@ r01 = V_RAW(v0, v1);
+        npyv_@sfx@ r23 = V_RAW(v2, v3);
+        npyv_@sfx@ r45 = V_RAW(v4, v5);
+        npyv_@sfx@ r67 = V_RAW(v6, v7);
+        acc = V_RAW(acc, V_RAW(V_RAW(r01, r23), V_RAW(r45, r67)));
     }
     for (; len >= vstep; len -= vstep, ip += vstep) {
-        acc = V_INTRIN(acc, npyv_load_@sfx@(ip));
+        acc = V_RAW(acc, npyv_load_@sfx@(ip));
     }
-    npyv_lanetype_@sfx@ r = V_REDUCE_INTRIN(acc);
+    npyv_lanetype_@sfx@ r = V_RAW_REDUCE(acc);
     // Scalar - finish up any remaining iterations
     for (; len > 0; --len, ++ip) {
         const npyv_lanetype_@sfx@ in2 = *ip;
         r = SCALAR_OP(r, in2);
     }
+#if @is_fp@
+    // the vector ops do not order the zeros, redo the (rare) zero result exactly
+    if (r == 0) {
+        r = op1[0];
+        for (npy_intp i = 0; i < len0; ++i) {
+            r = SCALAR_OP(r, ip0[i]);
+        }
+    }
+#endif
     op1[0] = r;
 }
 
@@ -257,7 +317,8 @@ simd_binary_@intrin@_@sfx@(const npyv_lanetype_@sfx@ *ip1, npy_intp sip1,
 #endif
 
 #undef V_INTRIN
-#undef V_REDUCE_INTRIN
+#undef V_RAW
+#undef V_RAW_REDUCE
 
 #endif // simd_chk && (!fp_only || (is_fp && fp_only))
 
@@ -280,15 +341,19 @@ simd_binary_@intrin@_@sfx@(const npyv_lanetype_@sfx@ *ip1, npy_intp sip1,
 #if @simd_chk@
 
 #if @is_fp@
-    #define V_MIN npyv_minn_@sfx@ // propagates NaNs
-    #define V_MAX npyv_maxn_@sfx@
-    #define V_REDUCE_MIN npyv_reduce_minn_@sfx@
-    #define V_REDUCE_MAX npyv_reduce_maxn_@sfx@
+    #define V_MIN simd_minz_@sfx@
+    #define V_MAX simd_maxz_@sfx@
+    #define V_RAW_MIN npyv_minn_@sfx@ // propagates NaNs
+    #define V_RAW_MAX npyv_maxn_@sfx@
+    #define V_RAW_REDUCE_MIN npyv_reduce_minn_@sfx@
+    #define V_RAW_REDUCE_MAX npyv_reduce_maxn_@sfx@
 #else
     #define V_MIN npyv_min_@sfx@
     #define V_MAX npyv_max_@sfx@
-    #define V_REDUCE_MIN npyv_reduce_min_@sfx@
-    #define V_REDUCE_MAX npyv_reduce_max_@sfx@
+    #define V_RAW_MIN npyv_min_@sfx@
+    #define V_RAW_MAX npyv_max_@sfx@
+    #define V_RAW_REDUCE_MIN npyv_reduce_min_@sfx@
+    #define V_RAW_REDUCE_MAX npyv_reduce_max_@sfx@
 #endif
 
 // contiguous input.
@@ -299,6 +364,10 @@ simd_reduce_c_minmax_@sfx@(const npyv_lanetype_@sfx@ *ip,
     if (len < 1) {
         return;
     }
+#if @is_fp@
+    const npyv_lanetype_@sfx@ *ip0 = ip;
+    const npy_intp len0 = len;
+#endif
     const int vstep = npyv_nlanes_@sfx@;
     const int wstep = vstep*8;
     npyv_@sfx@ acc_min = npyv_setall_@sfx@(op_min[0]);
@@ -317,31 +386,46 @@ simd_reduce_c_minmax_@sfx@(const npyv_lanetype_@sfx@ *ip,
         npyv_@sfx@ v6 = npyv_load_@sfx@(ip + vstep * 6);
         npyv_@sfx@ v7 = npyv_load_@sfx@(ip + vstep * 7);
 
-        npyv_@sfx@ rmin01 = V_MIN(v0, v1);
-        npyv_@sfx@ rmin23 = V_MIN(v2, v3);
-        npyv_@sfx@ rmin45 = V_MIN(v4, v5);
-        npyv_@sfx@ rmin67 = V_MIN(v6, v7);
-        acc_min = V_MIN(acc_min, V_MIN(V_MIN(rmin01, rmin23), V_MIN(rmin45, rmin67)));
+        npyv_@sfx@ rmin01 = V_RAW_MIN(v0, v1);
+        npyv_@sfx@ rmin23 = V_RAW_MIN(v2, v3);
+        npyv_@sfx@ rmin45 = V_RAW_MIN(v4, v5);
+        npyv_@sfx@ rmin67 = V_RAW_MIN(v6, v7);
+        acc_min = V_RAW_MIN(acc_min, V_RAW_MIN(V_RAW_MIN(rmin01, rmin23), V_RAW_MIN(rmin45, rmin67)));
 
-        npyv_@sfx@ rmax01 = V_MAX(v0, v1);
-        npyv_@sfx@ rmax23 = V_MAX(v2, v3);
-        npyv_@sfx@ rmax45 = V_MAX(v4, v5);
-        npyv_@sfx@ rmax67 = V_MAX(v6, v7);
-        acc_max = V_MAX(acc_max, V_MAX(V_MAX(rmax01, rmax23), V_MAX(rmax45, rmax67)));
+        npyv_@sfx@ rmax01 = V_RAW_MAX(v0, v1);
+        npyv_@sfx@ rmax23 = V_RAW_MAX(v2, v3);
+        npyv_@sfx@ rmax45 = V_RAW_MAX(v4, v5);
+        npyv_@sfx@ rmax67 = V_RAW_MAX(v6, v7);
+        acc_max = V_RAW_MAX(acc_max, V_RAW_MAX(V_RAW_MAX(rmax01, rmax23), V_RAW_MAX(rmax45, rmax67)));
     }
     for (; len >= vstep; len -= vstep, ip += vstep) {
         npyv_@sfx@ v = npyv_load_@sfx@(ip);
-        acc_min = V_MIN(acc_min, v);
-        acc_max = V_MAX(acc_max, v);
+        acc_min = V_RAW_MIN(acc_min, v);
+        acc_max = V_RAW_MAX(acc_max, v);
     }
-    npyv_lanetype_@sfx@ rmin = V_REDUCE_MIN(acc_min);
-    npyv_lanetype_@sfx@ rmax = V_REDUCE_MAX(acc_max);
+    npyv_lanetype_@sfx@ rmin = V_RAW_REDUCE_MIN(acc_min);
+    npyv_lanetype_@sfx@ rmax = V_RAW_REDUCE_MAX(acc_max);
     // Scalar - finish up any remaining iterations
     for (; len > 0; --len, ++ip) {
         const npyv_lanetype_@sfx@ v = *ip;
         rmin = SCALAR_MIN(rmin, v);
         rmax = SCALAR_MAX(rmax, v);
     }
+#if @is_fp@
+    // the vector ops do not order the zeros, redo the (rare) zero results exactly
+    if (rmin == 0) {
+        rmin = op_min[0];
+        for (npy_intp i = 0; i < len0; ++i) {
+            rmin = SCALAR_MIN(rmin, ip0[i]);
+        }
+    }
+    if (rmax == 0) {
+        rmax = op_max[0];
+        for (npy_intp i = 0; i < len0; ++i) {
+            rmax = SCALAR_MAX(rmax, ip0[i]);
+        }
+    }
+#endif
     op_min[0] = rmin;
     op_max[0] = rmax;
 }
@@ -683,8 +767,10 @@ simd_binary_minmax_@sfx@(const npyv_lanetype_@sfx@ *ip1, npy_intp sip1,
 
 #undef V_MIN
 #undef V_MAX
-#undef V_REDUCE_MIN
-#undef V_REDUCE_MAX
+#undef V_RAW_MIN
+#undef V_RAW_MAX
+#undef V_RAW_REDUCE_MIN
+#undef V_RAW_REDUCE_MAX
 
 #endif // simd_chk
 

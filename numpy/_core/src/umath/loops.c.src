@@ -1951,9 +1951,38 @@ HALF_@kind@(char **args, npy_intp const *dimensions, npy_intp const *steps, void
 }
 /**end repeat**/
 
+/*
+ * Half min/max with -0 < +0: equal halves differ only by the sign of a zero,
+ * so the bitwise and (max) or or (min) picks the right one.
+ */
+/**begin repeat
+ * #name = max, min, maxp, minp#
+ * #CMP = npy_half_ge, npy_half_le, npy_half_ge, npy_half_le#
+ * #zop = &, |, &, |#
+ * #nan_a = 1, 1, 0, 0#
+ */
+static inline npy_half
+_half_@name@(npy_half a, npy_half b)
+{
+#if @nan_a@
+    if (npy_half_isnan(a) || npy_half_isnan(b)) {
+        return npy_half_isnan(a) ? a : b;
+    }
+#else
+    if (npy_half_isnan(a) || npy_half_isnan(b)) {
+        return npy_half_isnan(b) ? a : b;
+    }
+#endif
+    if (npy_half_eq(a, b)) {
+        return a @zop@ b;
+    }
+    return @CMP@(a, b) ? a : b;
+}
+/**end repeat**/
+
 /**begin repeat
  * #kind = maximum, minimum#
- * #OP =  npy_half_ge, npy_half_le#
+ * #FN = _half_max, _half_min#
  **/
 NPY_NO_EXPORT void
 HALF_@kind@(char **args, npy_intp const *dimensions, npy_intp const *steps, void *NPY_UNUSED(func))
@@ -1962,7 +1991,7 @@ HALF_@kind@(char **args, npy_intp const *dimensions, npy_intp const *steps, void
     BINARY_LOOP {
         const npy_half in1 = *(npy_half *)ip1;
         const npy_half in2 = *(npy_half *)ip2;
-        *((npy_half *)op1) = (@OP@(in1, in2) || npy_half_isnan(in1)) ? in1 : in2;
+        *((npy_half *)op1) = @FN@(in1, in2);
     }
     /* npy_half_isnan will never set floatstatus_invalid, so do not clear */
 }
@@ -1987,7 +2016,7 @@ HALF_@kind@_indexed(PyArrayMethod_Context *NPY_UNUSED(context),
         }
         indexed = (npy_half *)(ip1 + is1 * indx);
         npy_half v = *(npy_half *)value;
-        *indexed = (@OP@(*indexed, v) || npy_half_isnan(*indexed)) ? *indexed : v;
+        *indexed = @FN@(*indexed, v);
     }
     return 0;
 }
@@ -1996,7 +2025,7 @@ HALF_@kind@_indexed(PyArrayMethod_Context *NPY_UNUSED(context),
 
 /**begin repeat
  * #kind = fmax, fmin#
- * #OP =  npy_half_ge, npy_half_le#
+ * #FN = _half_maxp, _half_minp#
  **/
 NPY_NO_EXPORT void
 HALF_@kind@(char **args, npy_intp const *dimensions, npy_intp const *steps, void *NPY_UNUSED(func))
@@ -2005,7 +2034,7 @@ HALF_@kind@(char **args, npy_intp const *dimensions, npy_intp const *steps, void
     BINARY_LOOP {
         const npy_half in1 = *(npy_half *)ip1;
         const npy_half in2 = *(npy_half *)ip2;
-        *((npy_half *)op1) = (@OP@(in1, in2) || npy_half_isnan(in2)) ? in1 : in2;
+        *((npy_half *)op1) = @FN@(in1, in2);
     }
     /* no need to clear floatstatus_invalid */
 }
@@ -2030,7 +2059,7 @@ HALF_@kind@_indexed(PyArrayMethod_Context *NPY_UNUSED(context),
         }
         indexed = (npy_half *)(ip1 + is1 * indx);
         npy_half v = *(npy_half *)value;
-        *indexed = (@OP@(*indexed, v) || npy_half_isnan(v)) ? *indexed: v;
+        *indexed = @FN@(*indexed, v);
     }
     return 0;
 }
@@ -2043,10 +2072,8 @@ HALF_minimummaximum(char **args, npy_intp const *dimensions, npy_intp const *ste
     BINARY_LOOP_TWO_OUT {
         const npy_half in1 = *(npy_half *)ip1;
         const npy_half in2 = *(npy_half *)ip2;
-        *((npy_half *)op1) =
-                (npy_half_le(in1, in2) || npy_half_isnan(in1)) ? in1 : in2;
-        *((npy_half *)op2) =
-                (npy_half_ge(in1, in2) || npy_half_isnan(in1)) ? in1 : in2;
+        *((npy_half *)op1) = _half_min(in1, in2);
+        *((npy_half *)op2) = _half_max(in1, in2);
     }
     /* npy_half_isnan will never set floatstatus_invalid, so do not clear */
 }
@@ -2063,10 +2090,8 @@ HALF_minimummaximum_reduce(PyArrayMethod_Context *NPY_UNUSED(context),
         const npy_half v = *(npy_half *)x;
         const npy_half cmin = *(npy_half *)acc_min;
         const npy_half cmax = *(npy_half *)acc_max;
-        *(npy_half *)out_min =
-                (npy_half_le(cmin, v) || npy_half_isnan(cmin)) ? cmin : v;
-        *(npy_half *)out_max =
-                (npy_half_ge(cmax, v) || npy_half_isnan(cmax)) ? cmax : v;
+        *(npy_half *)out_min = _half_min(cmin, v);
+        *(npy_half *)out_max = _half_max(cmax, v);
         acc_min += strides[0]; acc_max += strides[1]; x += strides[2];
         out_min += strides[3]; out_max += strides[4];
     }
