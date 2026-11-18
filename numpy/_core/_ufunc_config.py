@@ -155,6 +155,7 @@ def geterr():
     # The "geterr" doesn't include call and bufsize,:
     res.pop("call", None)
     res.pop("bufsize", None)
+    res.pop("inexact", None)  # only set through errstate
     return res
 
 
